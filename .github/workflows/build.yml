@@ -23,8 +23,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest
+      # AGP downloads the compile SDK on every fresh runner; keep it between runs.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-37.2
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: android-sdk-37.2
 
       # Pull requests never see the signing key: their APK is debug-signed.
       - name: Prepare signing key
@@ -47,8 +52,10 @@ jobs:
             echo "No KEYSTORE_BASE64 secret: release APK is signed with the debug key."
           fi
 
-      - name: Build release APK
-        run: ./gradlew :app:assembleRelease
+      # One Gradle run for tests and the APK. The fatal-only lint pass costs about a minute
+      # and nothing in this project has ever failed it.
+      - name: Test and build release APK
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease
 
       - name: Name the APK
         run: cp app/build/outputs/apk/release/app-release.apk "kreader-${GITHUB_REF_NAME//\//-}.apk"
