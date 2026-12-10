@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.w3.org/2005/Atom">
+  <updated>2026-12-10T11:34:26</updated>
+  <id>series-70</id>
+  <title>Naruto Castellano - Storyline</title>
+  <icon>/api/opds/KEY/favicon</icon>
+  <author>
+    <name>Kavita</name>
+    <uri>https://www.kavitareader.com</uri>
+  </author>
+  <link rel="self" type="application/atom+xml;profile=opds-catalog;kind=acquisition" href="/api/opds/KEY/series/70" />
+  <link rel="start" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY" />
+  <link rel="search" type="application/opensearchdescription+xml" href="/api/opds/KEY/search" />
+  <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/series-cover?seriesId=70&amp;apiKey=KEY" />
+  <entry>
+    <updated>2026-12-10T11:34:26</updated>
+    <id>935</id>
+    <title>Continuar leyendo a partir de: ◔ Naruto Castellano - #01</title>
+    <summary>trimmed</summary>
+    <extent xmlns="http://purl.org/dc/terms/">137.63 MB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/x-cbr</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=935&amp;apiKey=KEY" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=935&amp;apiKey=KEY" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-cbr" href="/api/opds/KEY/series/70/volume/255/chapter/935/download/%2301.cbr" title="%2301.cbr" p5:count="189" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/KEY/image?libraryId=2&amp;seriesId=70&amp;volumeId=255&amp;chapterId=935&amp;pageNumber={pageNumber}" p5:count="189" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:34:26</updated>
+    <id>935</id>
+    <title>◔ Naruto Castellano - #01</title>
+    <summary>trimmed</summary>
+    <extent xmlns="http://purl.org/dc/terms/">137.63 MB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/x-cbr</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=935&amp;apiKey=KEY" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=935&amp;apiKey=KEY" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-cbr" href="/api/opds/KEY/series/70/volume/255/chapter/935/download/%2301.cbr" title="%2301.cbr" p5:count="189" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/KEY/image?libraryId=2&amp;seriesId=70&amp;volumeId=255&amp;chapterId=935&amp;pageNumber={pageNumber}" p5:count="189" p5:lastRead="15" p5:lastReadDate="2026-07-23T20:23:07" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:34:26</updated>
+    <id>944</id>
+    <title>⭘ Naruto Castellano - #02</title>
+    <summary>trimmed</summary>
+    <extent xmlns="http://purl.org/dc/terms/">163.44 MB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/x-cbr</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=944&amp;apiKey=KEY" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=944&amp;apiKey=KEY" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-cbr" href="/api/opds/KEY/series/70/volume/255/chapter/944/download/%2302.cbr" title="%2302.cbr" p5:count="208" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/KEY/image?libraryId=2&amp;seriesId=70&amp;volumeId=255&amp;chapterId=944&amp;pageNumber={pageNumber}" p5:count="208" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:34:26</updated>
+    <id>957</id>
+    <title>⭘ Naruto Castellano - #03</title>
+    <summary>trimmed</summary>
+    <extent xmlns="http://purl.org/dc/terms/">144.17 MB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/x-cbr</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=957&amp;apiKey=KEY" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=957&amp;apiKey=KEY" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-cbr" href="/api/opds/KEY/series/70/volume/255/chapter/957/download/%2303.cbr" title="%2303.cbr" p5:count="207" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/KEY/image?libraryId=2&amp;seriesId=70&amp;volumeId=255&amp;chapterId=957&amp;pageNumber={pageNumber}" p5:count="207" xmlns:p5="http://vaemendis.net/opds-pse/ns" />
+  </entry>
+</feed>

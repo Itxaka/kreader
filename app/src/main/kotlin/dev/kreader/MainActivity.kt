@@ -1,0 +1,118 @@
+package dev.kreader
+
+import android.os.Bundle
+import androidx.fragment.app.FragmentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import dev.kreader.data.HomeView
+import dev.kreader.data.ReaderPrefs
+import dev.kreader.epub.EpubReaderScreen
+import dev.kreader.opds.BookFormat
+import dev.kreader.reader.ReaderScreen
+import dev.kreader.ui.CatalogViewModel
+import dev.kreader.ui.HomeScreen
+import dev.kreader.ui.KReaderTheme
+import dev.kreader.ui.SeriesGridScreen
+import dev.kreader.ui.SeriesScreen
+import dev.kreader.ui.SettingsScreen
+import dev.kreader.ui.SetupScreen
+import dev.kreader.ui.SetupViewModel
+import dev.kreader.ui.catalogFactory
+import dev.kreader.ui.setupFactory
+import kotlinx.coroutines.launch
+
+class MainActivity : FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Fragments (the EPUB navigator) cannot be restored without the Readium factory, so never restore them.
+        super.onCreate(null)
+        // Dark app: light status and navigation bar icons on a transparent bar.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
+        val app = application as KReaderApp
+        setContent {
+            KReaderTheme {
+              Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                val server by app.settings.serverUrl.collectAsStateWithLifecycle(initialValue = "")
+                when (server) {
+                    "" -> Unit // first DataStore read still pending
+                    null -> SetupScreen(viewModel<SetupViewModel>(factory = setupFactory()))
+                    else -> AppNav(app, server)
+                }
+              }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppNav(app: KReaderApp, server: String?) {
+    val nav = rememberNavController()
+    val catalogVm = viewModel<CatalogViewModel>(factory = catalogFactory())
+    val homeView by app.settings.homeView.collectAsStateWithLifecycle(initialValue = HomeView.ALL)
+    val prefs by app.settings.readerPrefs.collectAsStateWithLifecycle(initialValue = ReaderPrefs())
+    val scope = rememberCoroutineScope()
+
+    NavHost(nav, startDestination = "home") {
+        composable("home") {
+            HomeScreen(
+                homeView, catalogVm,
+                onSeries = { nav.navigate("series/$it") },
+                onLibrary = { nav.navigate("library/$it") },
+                onSettings = { nav.navigate("settings") },
+            )
+        }
+        composable("library/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
+            val id = it.arguments!!.getLong("id")
+            SeriesGridScreen(id, { nav.popBackStack() }, catalogVm, { s -> nav.navigate("series/$s") }, { nav.navigate("settings") })
+        }
+        composable("series/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
+            val seriesId = it.arguments!!.getLong("id")
+            SeriesScreen(
+                seriesId,
+                onBack = { nav.popBackStack() },
+                onOpen = { bookId, replace ->
+                    nav.navigate("reader/$bookId") {
+                        // A single-file series has no screen of its own, so back from the book goes home.
+                        if (replace) popUpTo("series/{id}") { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable("reader/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
+            val bookId = it.arguments!!.getLong("id")
+            val format by produceState<String?>(null, bookId) { value = app.books.book(bookId)?.format }
+            when (format) {
+                null -> Unit
+                BookFormat.EPUB.name -> EpubReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") })
+                else -> ReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") })
+            }
+        }
+        composable("settings") {
+            SettingsScreen(
+                homeView, prefs, server,
+                onHomeView = { v -> scope.launch { app.settings.setHomeView(v) } },
+                onPrefs = { p -> scope.launch { app.settings.setReaderPrefs(p) } },
+                onChangeServer = { catalogVm.forgetServer() },
+                onBack = { nav.popBackStack() },
+            )
+        }
+    }
+}

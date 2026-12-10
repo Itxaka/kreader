@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.w3.org/2005/Atom">
+  <updated>2026-12-10T11:33:48</updated>
+  <id>root</id>
+  <title>Kavita</title>
+  <icon>/api/opds/KEY/favicon</icon>
+  <author>
+    <name>Kavita</name>
+    <uri>https://www.kavitareader.com</uri>
+  </author>
+  <link rel="self" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/" />
+  <link rel="start" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY" />
+  <link rel="search" type="application/opensearchdescription+xml" href="/api/opds/KEY/search" />
+  <entry>
+    <updated>2026-12-10T11:33:48</updated>
+    <id>onDeck</id>
+    <title>En el puente</title>
+    <content type="text">Navegar por el puente</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY/on-deck" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:33:48</updated>
+    <id>recentlyUpdated</id>
+    <title>Actualizado recientemente</title>
+    <content type="text">Examinar las últimas actualizaciones</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY/recently-updated" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:33:48</updated>
+    <id>recentlyAdded</id>
+    <title>Añadido recientemente</title>
+    <content type="text">Navegar por los añadidos recientemente</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY/recently-added" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:33:48</updated>
+    <id>readingList</id>
+    <title>Listas de lectura</title>
+    <content type="text">Navegar por listas de lectura</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY/reading-list" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:33:48</updated>
+    <id>wantToRead</id>
+    <title>Deseo leer</title>
+    <content type="text">Navegar en deseo leer</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY/want-to-read" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:33:48</updated>
+    <id>allLibraries</id>
+    <title>Todas las bibliotecas</title>
+    <content type="text">Navegar por bibliotecas</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY/libraries" />
+  </entry>
+  <entry>
+    <updated>2026-12-10T11:33:48</updated>
+    <id>allCollections</id>
+    <title>Todas las colecciones</title>
+    <content type="text">Navegar por colecciones</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/KEY/collections" />
+  </entry>
+</feed>
