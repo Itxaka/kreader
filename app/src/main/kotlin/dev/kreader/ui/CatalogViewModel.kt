@@ -30,6 +30,8 @@ class CatalogViewModel(
     val libraries = catalog.libraries.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val libraryPreviews = catalog.libraryPreviews.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    val continueReading = books.inProgress.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val direction = settings.direction.stateIn(viewModelScope, SharingStarted.Eagerly, Direction())
 
     fun setLibraryRtl(id: Long, on: Boolean) { viewModelScope.launch { settings.setLibraryRtl(id, on) } }

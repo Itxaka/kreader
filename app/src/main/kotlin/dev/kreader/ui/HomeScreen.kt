@@ -1,10 +1,13 @@
 package dev.kreader.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
@@ -30,6 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
+import dev.kreader.data.BookEntity
 import dev.kreader.data.HomeView
 
 /** Decides what the entry screen is: everything at once, or the libraries (skipped when there is only one). */
@@ -39,12 +49,13 @@ fun HomeScreen(
     catalogVm: CatalogViewModel,
     onSeries: (Long) -> Unit,
     onLibrary: (Long) -> Unit,
+    onBook: (Long) -> Unit,
     onSettings: () -> Unit,
 ) {
     val libraries by catalogVm.libraries.collectAsStateWithLifecycle()
     val libs = libraries
     when {
-        homeView == HomeView.ALL -> SeriesGridScreen(0, null, catalogVm, onSeries, onSettings)
+        homeView == HomeView.ALL -> SeriesGridScreen(0, null, catalogVm, onSeries, onSettings, onBook)
         libs == null -> Box(Modifier.fillMaxSize())
         libs.size == 1 -> SeriesGridScreen(libs[0].id, null, catalogVm, onSeries, onSettings)
         else -> LibraryListScreen(catalogVm, onLibrary, onSettings)
@@ -82,6 +93,7 @@ fun SeriesGridScreen(
     catalogVm: CatalogViewModel,
     onSeries: (Long) -> Unit,
     onSettings: () -> Unit,
+    onBook: (Long) -> Unit = {},
     vm: GridViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         key = "grid-$libraryId",
         factory = gridFactory(libraryId),
@@ -91,8 +103,9 @@ fun SeriesGridScreen(
     val query by vm.query.collectAsStateWithLifecycle()
     val refresh by catalogVm.refreshState.collectAsStateWithLifecycle()
     val direction by catalogVm.direction.collectAsStateWithLifecycle()
+    val reading by catalogVm.continueReading.collectAsStateWithLifecycle()
     var menuFor by remember { mutableStateOf<Long?>(null) }
-    Scaffold(topBar = { Bar("Books", onBack, onSettings) }) { pad ->
+    Scaffold(containerColor = Color.Transparent, topBar = { Bar("Books", onBack, onSettings) }) { pad ->
         PullToRefreshBox(refresh.busy, catalogVm::refresh, Modifier.padding(pad)) {
             Box(Modifier.fillMaxSize()) {
                 CoverGrid {
@@ -104,6 +117,9 @@ fun SeriesGridScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+                    if (libraryId == 0L && query.isBlank() && reading.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        ContinueShelf(reading, onBook)
                     }
                     if (refresh.offline) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                         Text("Can't reach the server. Showing saved books.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -139,7 +155,8 @@ fun Bar(title: String, onBack: (() -> Unit)?, onSettings: (() -> Unit)?) {
         actions = {
             if (onSettings != null) IconButton(onSettings) { Icon(Icons.Filled.Settings, "Settings") }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+        modifier = Modifier.background(Brush.verticalGradient(listOf(Accent.copy(alpha = 0.22f), Color.Transparent))),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
     )
 }
 
@@ -152,5 +169,18 @@ fun RtlMenu(expanded: Boolean, checked: Boolean, onDismiss: () -> Unit, onToggle
             trailingIcon = { Switch(checked = checked, onCheckedChange = null) },
             onClick = { onToggle(); onDismiss() },
         )
+    }
+}
+
+/** "Pick up where you left off": the books you started, newest first, with a progress bar on each. */
+@Composable
+fun ContinueShelf(books: List<BookEntity>, onBook: (Long) -> Unit) {
+    Column {
+        Text("Continue reading", style = MaterialTheme.typography.titleMedium, color = Accent, modifier = Modifier.padding(bottom = 10.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 16.dp)) {
+            rowItems(books, key = { it.id }) { b ->
+                CoverItem(b.title, b.coverUrl, { onBook(b.id) }, Modifier.width(112.dp), readProgress = b.progress)
+            }
+        }
     }
 }

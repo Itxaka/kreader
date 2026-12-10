@@ -76,6 +76,7 @@ private fun AppNav(app: KReaderApp, server: String?) {
                 homeView, catalogVm,
                 onSeries = { nav.navigate("series/$it") },
                 onLibrary = { nav.navigate("library/$it") },
+                onBook = { nav.navigate("reader/$it") },
                 onSettings = { nav.navigate("settings") },
             )
         }

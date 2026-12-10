@@ -12,6 +12,7 @@ class BookRepository(
     private val catalog: CatalogDao,
     val downloader: Downloader,
 ) {
+    val inProgress = books.inProgress()
     fun books(seriesId: Long) = books.books(seriesId)
     suspend fun booksOnce(seriesId: Long) = books.booksOnce(seriesId)
     suspend fun book(id: Long) = books.book(id)
