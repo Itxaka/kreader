@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,7 +31,7 @@ class CatalogViewModel(
     val libraries = catalog.libraries.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val libraryPreviews = catalog.libraryPreviews.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    val continueReading = books.inProgress.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val continueReading = books.inProgress.map { it.firstOrNull() }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val direction = settings.direction.stateIn(viewModelScope, SharingStarted.Eagerly, Direction())
 

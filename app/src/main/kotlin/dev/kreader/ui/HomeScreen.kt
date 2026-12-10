@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
@@ -36,9 +35,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil.compose.AsyncImage
 import dev.kreader.data.BookEntity
 import dev.kreader.data.HomeView
 
@@ -118,8 +126,8 @@ fun SeriesGridScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    if (libraryId == 0L && query.isBlank() && reading.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                        ContinueShelf(reading, onBook)
+                    if (libraryId == 0L && query.isBlank() && reading != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        ContinueCard(reading!!, onBook)
                     }
                     if (refresh.offline) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                         Text("Can't reach the server. Showing saved books.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -172,15 +180,25 @@ fun RtlMenu(expanded: Boolean, checked: Boolean, onDismiss: () -> Unit, onToggle
     }
 }
 
-/** "Pick up where you left off": the books you started, newest first, with a progress bar on each. */
+/** "Pick up where you left off": the book you read last, with its progress and one tap to resume. */
 @Composable
-fun ContinueShelf(books: List<BookEntity>, onBook: (Long) -> Unit) {
-    Column {
-        Text("Continue reading", style = MaterialTheme.typography.titleMedium, color = Accent, modifier = Modifier.padding(bottom = 10.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 16.dp)) {
-            rowItems(books, key = { it.id }) { b ->
-                CoverItem(b.title, b.coverUrl, { onBook(b.id) }, Modifier.width(112.dp), readProgress = b.progress)
-            }
+fun ContinueCard(book: BookEntity, onBook: (Long) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface).clickable { onBook(book.id) }.padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model = book.coverUrl,
+            contentDescription = book.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.width(72.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Continue reading", style = MaterialTheme.typography.bodyMedium, color = Accent)
+            Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            LinearProgressIndicator(progress = { book.progress.coerceIn(0f, 1f) }, color = Accent, trackColor = Color(0x33FFFFFF), modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)))
+            Text("${maxOf(1, (book.progress * 100).toInt())}% read", style = MaterialTheme.typography.bodyMedium, color = InkDim)
         }
     }
 }

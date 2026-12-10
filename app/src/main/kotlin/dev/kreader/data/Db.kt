@@ -52,7 +52,7 @@ data class BookEntity(
 
 @Dao
 interface BookDao {
-    @Query("SELECT * FROM book WHERE progress > 0 AND progress < 0.98 ORDER BY lastOpenedAt DESC LIMIT 12")
+    @Query("SELECT * FROM book WHERE progress > 0 AND progress < 0.98 ORDER BY lastOpenedAt DESC LIMIT 1")
     fun inProgress(): Flow<List<BookEntity>>
 
     @Query("SELECT * FROM book WHERE seriesId = :seriesId ORDER BY sortIndex")
