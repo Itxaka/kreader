@@ -82,4 +82,17 @@ class OpdsParserTest {
         assertTrue(ex is OpdsParseException)
         assertFalse(runCatching { OpdsParser.parse("not xml".byteInputStream()) }.isSuccess)
     }
+
+    @Test fun `entries with several authors do not swallow the following entries`() {
+        val xml = """<?xml version="1.0"?>
+            <feed xmlns="http://www.w3.org/2005/Atom"><id>x</id><title>t</title>
+            <entry><id>1</id><title>A</title>
+              <author><name>One</name></author><author><name>Two</name></author>
+              <author><name>Three</name></author></entry>
+            <entry><id>2</id><title>B</title></entry>
+            </feed>""".trimIndent()
+        val f = OpdsParser.parse(xml.byteInputStream())
+        assertEquals(listOf("1", "2"), f.entries.map { it.id })
+        assertEquals("One", f.entries[0].author)
+    }
 }

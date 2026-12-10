@@ -2,11 +2,19 @@ package dev.kreader.data
 
 import dev.kreader.opds.OpdsClient
 import dev.kreader.opds.OpdsMapper
+import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
+data class LibraryPreview(val covers: List<String>, val seriesCount: Int)
+
 class CatalogRepository(private val opds: OpdsClient, private val dao: CatalogDao) {
     val libraries = dao.libraries()
+
+    /** The first four series covers of each library plus how many series it has, keyed by library id. */
+    val libraryPreviews = dao.seriesCovers().map { rows ->
+        rows.groupBy({ it.libraryId }, { it.coverUrl }).mapValues { (_, urls) -> LibraryPreview(urls.take(4), urls.size) }
+    }
     fun series(libraryId: Long, query: String) = dao.series(libraryId, query.trim())
 
     /** Fetches every library and every page of series, then swaps the cache in one go. Throws on any failure and leaves the cache untouched. */

@@ -14,7 +14,9 @@ Formats: EPUB (paginated, via Readium), PDF, CBZ and CBR.
 |---|---|---|---|
 | ![Comic](screenshots/reader-comic.png) | ![Comic menu](screenshots/reader-comic-menu.png) | ![EPUB](screenshots/reader-epub.png) | ![EPUB menu](screenshots/reader-epub-menu.png) |
 
-Manga with right to left on (the switch in the menu):
+EPUB with the light page switch on, and manga with right to left on (the switch in the menu):
+
+![EPUB light page](screenshots/reader-epub-light.png)
 
 ![Manga right to left](screenshots/reader-manga-rtl.png)
 
@@ -56,5 +58,11 @@ A live test against a real server runs only when `KAVITA_OPDS_URL` is set.
 `.github/workflows/build.yml` runs the unit tests and builds a release APK on every push and pull request, and uploads it as the `kreader-apk` artifact. Pushing a tag such as `v0.5` also publishes a GitHub release with the APK.
 
 Without secrets the release APK is signed with the debug key. To sign with your own key, add the repository secrets `KEYSTORE_BASE64` (base64 of the keystore), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+
+## Security notes
+
+- The OPDS link contains your Kavita API key. It is stored only in the app's private storage, backups are off, and the app never logs it.
+- Plain `http://` is allowed so LAN servers work. Use `https://` if the server is reachable from outside your network, because the key travels in the URL.
+- Release signing keys and passwords live in GitHub secrets, never in the repo. Pull request builds are debug-signed.
 
 See `SPEC.md` for the design and `screenshots/` for the UI history by version.

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.kreader.KReaderApp
 import dev.kreader.data.BookEntity
+import dev.kreader.data.FontChoice
+import dev.kreader.data.PageTheme
 import dev.kreader.data.ReaderPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +37,18 @@ class EpubViewModel(private val app: KReaderApp, private val bookId: Long) : Vie
     private val _state = MutableStateFlow<EpubState>(EpubState.Loading)
     val state: StateFlow<EpubState> = _state
     val prefs: StateFlow<ReaderPrefs> = app.settings.readerPrefs.stateIn(viewModelScope, SharingStarted.Eagerly, ReaderPrefs())
+
+    fun setFont(font: FontChoice) {
+        viewModelScope.launch { app.settings.setReaderPrefs(prefs.value.copy(font = font)) }
+    }
+
+    fun setTheme(theme: PageTheme) {
+        viewModelScope.launch { app.settings.setReaderPrefs(prefs.value.copy(theme = theme)) }
+    }
+
+    fun setFontSize(size: Float) {
+        viewModelScope.launch { app.settings.setReaderPrefs(prefs.value.copy(fontSize = size)) }
+    }
 
     private val _locator = MutableStateFlow<Locator?>(null)
 

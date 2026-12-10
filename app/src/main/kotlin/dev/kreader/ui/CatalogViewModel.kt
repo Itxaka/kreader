@@ -28,6 +28,7 @@ class CatalogViewModel(
     val refreshState: StateFlow<RefreshState> = _refresh
 
     val libraries = catalog.libraries.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val libraryPreviews = catalog.libraryPreviews.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val direction = settings.direction.stateIn(viewModelScope, SharingStarted.Eagerly, Direction())
 
