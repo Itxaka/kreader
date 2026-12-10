@@ -125,5 +125,6 @@ Each one ends with the app building and the check passing on a device or emulato
 
 - EPUB reads through Readium 3.1.2: paginated, spreads on wide screens, reading direction and vertical text from book metadata. Font (serif, sans, OpenDyslexic, monospace) and text size are set in Settings and apply live. Publisher styles are off so the font choice wins.
 - EPUB has no manual right-to-left switch: forcing it mirrors the text itself. Comics, manga and PDF keep the per-library, per-series and per-book switch.
-- Release builds are not minified (Readium and libarchive use reflection/JNI) and skip lint vital checks (AGP 8.7 lint crashes on Kotlin 2.x).
+- Release builds are not minified (Readium and libarchive use reflection/JNI).
+- Built against compileSdk 37.2 with AGP 9, Gradle 9 and Kotlin 2.5. AGP 9 has built-in Kotlin, so there is no kotlin-android plugin.
 - CI: `.github/workflows/build.yml` runs unit tests, builds the release APK, uploads it, and publishes a GitHub release on `v*` tags. Signing uses repo secrets when present, else the debug key.
