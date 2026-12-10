@@ -5,3 +5,8 @@ build/
 .idea/
 .kotlin/
 .claude/hookify.*.local.md
+*.jks
+*.keystore
+*.p12
+.env
+.env.*
