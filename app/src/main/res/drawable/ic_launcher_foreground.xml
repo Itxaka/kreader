@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- open book, kept inside the 66dp safe zone -->
+    <path
+        android:fillColor="#F58B4C"
+        android:pathData="M54,38 C48,33 40,32 32,33 L32,72 C40,71 48,72 54,77 Z" />
+    <path
+        android:fillColor="#EDE3D3"
+        android:pathData="M54,38 C60,33 68,32 76,33 L76,72 C68,71 60,72 54,77 Z" />
+</vector>
