@@ -1,0 +1,85 @@
+package dev.kreader.opds
+
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OpdsParserTest {
+    private val base = "http://libros.lan/api/opds/KEY".toHttpUrl()
+
+    private fun feed(name: String): OpdsFeed =
+        OpdsParser.parse(javaClass.getResourceAsStream("/fixtures/$name.xml")!!)
+
+    @Test fun `libraries feed maps one library per entry`() {
+        val libs = OpdsMapper.libraries(feed("libraries"), base)
+        assertEquals(listOf("Comics", "Manga", "Libros"), libs.map { it.title })
+        assertEquals(listOf(1L, 2L, 4L), libs.map { it.id })
+        assertEquals("http://libros.lan/api/opds/KEY/libraries/4", libs[2].feedUrl)
+    }
+
+    @Test fun `library page lists series and exposes next link`() {
+        val f = feed("library_page1")
+        assertEquals("/api/opds/KEY/libraries/4?pageNumber=2", f.nextHref)
+        val series = OpdsMapper.series(f, base)
+        assertEquals(3, series.size)
+        assertEquals(861L, series[0].id)
+        assertEquals("A Gift of Time", series[0].title)
+        assertEquals("Jerry Merritt", series[0].author)
+        assertEquals("http://libros.lan/api/opds/KEY/series/861", series[0].feedUrl)
+        assertEquals("http://libros.lan/api/image/series-cover?seriesId=861&apiKey=KEY", series[0].coverUrl)
+    }
+
+    @Test fun `last page has no next link`() {
+        assertNull(feed("series_single").nextHref)
+    }
+
+    @Test fun `single file series maps to one epub book`() {
+        val books = OpdsMapper.books(feed("series_single"), base, 861)
+        assertEquals(1, books.size)
+        val b = books[0]
+        assertEquals(2814L, b.id)
+        assertEquals(BookFormat.EPUB, b.format)
+        assertEquals("A Gift of Time - Jerry Merritt.epub", b.fileName)
+        assertEquals("A Gift of Time - A Gift of Time", b.title)
+        assertEquals(77, b.pageCount)
+        assertTrue(b.downloadUrl.startsWith("http://libros.lan/api/opds/KEY/series/861/volume/1605/chapter/2814/download/"))
+        assertNotNull(b.coverUrl)
+    }
+
+    @Test fun `continue-from alias is dropped and the real entry keeps its place`() {
+        val raw = feed("series_multi_cbr")
+        assertEquals(4, raw.entries.size)
+        assertTrue(raw.entries[0].title.startsWith("Continuar leyendo"))
+        val books = OpdsMapper.books(raw, base, 70)
+        assertEquals(3, books.size)
+        assertEquals(listOf(935L, 944L, 957L), books.map { it.id })
+        assertEquals("Naruto Castellano - #01", books[0].title)
+        assertEquals(BookFormat.CBR, books[0].format)
+        assertEquals("#01.cbr", books[0].fileName)
+        assertEquals(189, books[0].pageCount)
+    }
+
+    @Test fun `title noise is stripped`() {
+        assertEquals("Foo", OpdsMapper.cleanTitle("⭘ Foo", false))
+        assertEquals("Foo", OpdsMapper.cleanTitle("◔ Foo", false))
+        assertEquals("Foo", OpdsMapper.cleanTitle("⬤ Foo (Epub)", true))
+        assertEquals("Foo (Part 2)", OpdsMapper.cleanTitle("Foo (Part 2)", true))
+    }
+
+    @Test fun `format comes from extension first then mime`() {
+        assertEquals(BookFormat.CBZ, OpdsMapper.formatOf("a.cbz", "application/x-cbr"))
+        assertEquals(BookFormat.PDF, OpdsMapper.formatOf("noext", "application/pdf"))
+        assertEquals(BookFormat.CBR, OpdsMapper.formatOf("x", "application/x-cbr"))
+        assertNull(OpdsMapper.formatOf("x.mobi", "application/x-mobipocket-ebook"))
+    }
+
+    @Test fun `not atom is rejected`() {
+        val ex = runCatching { OpdsParser.parse("<html></html>".byteInputStream()) }.exceptionOrNull()
+        assertTrue(ex is OpdsParseException)
+        assertFalse(runCatching { OpdsParser.parse("not xml".byteInputStream()) }.isSuccess)
+    }
+}

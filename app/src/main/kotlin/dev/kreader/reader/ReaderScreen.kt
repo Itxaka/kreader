@@ -1,0 +1,287 @@
+package dev.kreader.reader
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.kreader.data.ProgressDisplay
+import dev.kreader.data.ReaderPrefs
+import dev.kreader.data.TopLabel
+import dev.kreader.ui.Ink
+import dev.kreader.ui.InkDim
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+fun ReaderScreen(
+    bookId: Long,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    vm: ReaderViewModel = viewModel(key = "reader-$bookId", factory = dev.kreader.ui.readerFactory(bookId)),
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val prefs by vm.prefs.collectAsStateWithLifecycle()
+    val rtl by vm.rtl.collectAsStateWithLifecycle()
+    ImmersiveWhileReading()
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        when (val s = state) {
+            ReaderState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+            is ReaderState.Error -> {
+                Text(s.message, color = Ink, modifier = Modifier.align(Alignment.Center))
+                TextButton(onBack, Modifier.align(Alignment.BottomCenter).padding(32.dp)) { Text("Back") }
+            }
+            is ReaderState.Ready -> Pages(s, prefs, rtl, vm::setRtl, vm::save, onBack, onSettings)
+        }
+    }
+}
+
+@Composable
+private fun Pages(
+    s: ReaderState.Ready,
+    prefs: ReaderPrefs,
+    rtl: Boolean,
+    onRtl: (Boolean) -> Unit,
+    save: (Int) -> Unit,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    val pager = rememberPagerState(initialPage = s.startPage) { s.source.count }
+    val scope = rememberCoroutineScope()
+    var overlay by remember { mutableStateOf(false) }
+    var zoomed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { save(it) } }
+    LaunchedEffect(overlay, rtl) { if (overlay) { delay(4_000); overlay = false } }
+    // Warm the next page so a turn is instant.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
+        LaunchedEffect(pager.currentPage) {
+            if (pager.currentPage + 1 < s.source.count) s.source.load(pager.currentPage + 1, widthPx)
+        }
+
+        HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, beyondViewportPageCount = 1, reverseLayout = rtl) { page ->
+            ZoomablePage(
+                source = s.source,
+                index = page,
+                widthPx = widthPx,
+                isCurrent = pager.currentPage == page,
+                onZoom = { zoomed = it },
+                onTap = { at, size ->
+                    when {
+                        at.y < size.height * 0.12f -> overlay = !overlay
+                        // Left third goes back and right third goes forward, swapped when the book reads right to left.
+                        at.x < size.width / 3f -> scope.launch {
+                            val to = if (rtl) pager.currentPage + 1 else pager.currentPage - 1
+                            pager.animateScrollToPage(to.coerceIn(0, s.source.count - 1))
+                        }
+                        at.x > size.width * 2f / 3f -> scope.launch {
+                            val to = if (rtl) pager.currentPage - 1 else pager.currentPage + 1
+                            pager.animateScrollToPage(to.coerceIn(0, s.source.count - 1))
+                        }
+                        else -> overlay = !overlay
+                    }
+                },
+            )
+        }
+    }
+
+    AnimatedVisibility(overlay, Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().background(Color(0xCC000000))) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Ink) }
+                Text(
+                    if (prefs.topLabel == TopLabel.FILENAME) s.book.fileName else s.book.title,
+                    color = Ink,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onSettings) { Icon(Icons.Filled.Settings, "Settings", tint = Ink) }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Read right to left", color = Ink, modifier = Modifier.weight(1f))
+                Switch(checked = rtl, onCheckedChange = onRtl)
+            }
+        }
+    }
+
+    val label = progressLabel(prefs.progress, pager.currentPage, s.source.count)
+    if (label != null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Text(label, color = InkDim, modifier = Modifier.padding(bottom = 6.dp))
+        }
+    }
+}
+
+internal fun progressLabel(mode: ProgressDisplay, page: Int, count: Int): String? {
+    val percent = if (count <= 0) 0 else ((page + 1) * 100) / count
+    return when (mode) {
+        ProgressDisplay.PERCENT -> "$percent%"
+        ProgressDisplay.PAGE -> "${page + 1} / $count"
+        ProgressDisplay.BOTH -> "${page + 1} / $count  ·  $percent%"
+        ProgressDisplay.NONE -> null
+    }
+}
+
+private sealed interface PageImage {
+    data class Loaded(val bitmap: Bitmap) : PageImage
+    data object Failed : PageImage
+}
+
+@Composable
+private fun ZoomablePage(
+    source: PageSource,
+    index: Int,
+    widthPx: Int,
+    isCurrent: Boolean,
+    onZoom: (Boolean) -> Unit,
+    onTap: (Offset, IntSize) -> Unit,
+) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    var attempt by remember { mutableIntStateOf(0) }
+    val image by produceState<PageImage?>(null, index, attempt) {
+        value = null
+        value = source.load(index, widthPx)?.let { PageImage.Loaded(it) } ?: PageImage.Failed
+    }
+
+    LaunchedEffect(scale, isCurrent) { if (isCurrent) onZoom(scale > 1.01f) }
+    LaunchedEffect(isCurrent) { if (!isCurrent) { scale = 1f; offset = Offset.Zero } }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { size = it }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onTap(it, size) },
+                    onDoubleTap = { if (scale > 1f) { scale = 1f; offset = Offset.Zero } else scale = 2f },
+                )
+            }
+            .pointerInput(Unit) {
+                detectZoomAndPan({ scale > 1.01f }) { zoom, pan ->
+                    scale = (scale * zoom).coerceIn(1f, 5f)
+                    val maxX = size.width * (scale - 1f) / 2f
+                    val maxY = size.height * (scale - 1f) / 2f
+                    offset = if (scale <= 1f) Offset.Zero
+                    else Offset((offset.x + pan.x).coerceIn(-maxX, maxX), (offset.y + pan.y).coerceIn(-maxY, maxY))
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        when (val img = image) {
+            null -> CircularProgressIndicator()
+            PageImage.Failed -> TextButton({ attempt++ }) { Text("Couldn't load this page. Tap to retry.") }
+            is PageImage.Loaded -> Image(
+                bitmap = img.bitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().graphicsLayer(
+                    scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y,
+                ),
+            )
+        }
+    }
+}
+
+/**
+ * Pinch always zooms; a one-finger drag pans only while already zoomed. At normal size a single
+ * finger is left alone so the pager can swipe.
+ */
+private suspend fun PointerInputScope.detectZoomAndPan(isZoomed: () -> Boolean, onGesture: (zoom: Float, pan: Offset) -> Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
+        do {
+            val event = awaitPointerEvent()
+            val taken = event.changes.any { it.isConsumed }
+            if (!taken && (event.changes.size > 1 || isZoomed())) {
+                val zoom = event.calculateZoom()
+                val pan = event.calculatePan()
+                if (zoom != 1f || pan != Offset.Zero) {
+                    onGesture(zoom, pan)
+                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                }
+            }
+        } while (!taken && event.changes.any { it.pressed })
+    }
+}
+
+@Composable
+internal fun ImmersiveWhileReading() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        view.keepScreenOn = true
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            view.keepScreenOn = false
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
