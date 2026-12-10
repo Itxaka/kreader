@@ -4,14 +4,44 @@ A small Android reader for a single Kavita server. It connects through the serve
 
 Formats: EPUB (paginated, via Readium), PDF, CBZ and CBR.
 
+## Screenshots
+
+| Home | Libraries | Settings |
+|---|---|---|
+| ![Home](screenshots/home.png) | ![Libraries](screenshots/libraries.png) | ![Settings](screenshots/settings.png) |
+
+| Comic | Comic menu | EPUB | EPUB menu |
+|---|---|---|---|
+| ![Comic](screenshots/reader-comic.png) | ![Comic menu](screenshots/reader-comic-menu.png) | ![EPUB](screenshots/reader-epub.png) | ![EPUB menu](screenshots/reader-epub-menu.png) |
+
+Manga with right to left on (the switch in the menu):
+
+![Manga right to left](screenshots/reader-manga-rtl.png)
+
+There is one screenshot per screen in `screenshots/`. Retake one with `scripts/shot.sh <name>` when its screen changes.
+
+## Setting it up
+
+1. **Turn on OPDS in Kavita.** As an admin, open the server settings and enable OPDS.
+2. **Copy your OPDS link.** In Kavita, open your user settings and the 3rd-party clients section. The OPDS URL looks like `http://your-server/api/opds/<your-api-key>`.
+3. **Install the APK** from the GitHub release or the Actions artifact, and open the app.
+4. **Paste the link** on the first screen and connect. Plain `http://` addresses work, so a server on your home network needs no certificate.
+5. **Open a book.** It downloads once and then reads offline.
+
+The OPDS link contains your API key. It is stored only on the device. Never commit or share it. To switch servers, use Settings, Change server.
+
 ## Using it
 
-1. Install the APK, open the app, and paste your Kavita OPDS link (Kavita: user settings, API key, OPDS URL).
-2. Pick a book. It downloads once, then opens.
-3. In the reader, tap the left edge to go back a page, the right edge to go forward, and the middle to show the menu.
-4. Long-press a library or series in the grid to mark it right to left (manga). The reader menu has a per-book switch too.
-
-The OPDS link contains your API key. It is stored only on the device. Do not commit it.
+- **Home:** all your books as covers, most recently opened first. Type in the filter box to search by title or author. Pull down to refresh.
+- **Settings:**
+  - start on all books or on the libraries list
+  - show the book title or the file name at the top of the reader
+  - show percentage, page number, both, or nothing at the bottom
+  - font and text size for EPUBs
+- **Reading:** tap the left edge for the previous page, the right edge for the next page, and the middle to show the menu. The menu has back, settings, and, for comics, manga and PDF, a "Read right to left" switch for that book.
+- **Manga:** long-press a library or a series and switch on "Read right to left". Everything inside then reads right to left. A switch on a series or a book overrides the library setting. EPUBs follow their own metadata instead.
+- **Downloads:** tap a book to download it. Tap it again while it downloads to cancel. Long-press a downloaded book to remove it from the device.
+- **Offline:** downloaded books and covers you have already seen keep working with no connection. The home screen shows a note that it can't reach the server.
 
 ## Building
 

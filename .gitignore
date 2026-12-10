@@ -4,3 +4,4 @@ build/
 *.iml
 .idea/
 .kotlin/
+.claude/hookify.*.local.md

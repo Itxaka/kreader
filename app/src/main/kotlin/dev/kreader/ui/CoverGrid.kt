@@ -23,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,6 +55,16 @@ fun CoverItem(
 ) {
     Column(modifier.alpha(if (dimmed) 0.4f else 1f).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(Surface)) {
+            run {
+                // Drawn behind the image: visible only when there is no cover or it fails to load.
+                Text(
+                    title,
+                    color = Ink,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center).padding(12.dp),
+                )
+            }
             AsyncImage(
                 model = coverUrl,
                 contentDescription = title,
