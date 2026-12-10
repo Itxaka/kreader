@@ -63,7 +63,10 @@ object OpdsParser {
                 "id" -> id = text(p)
                 "title" -> title = text(p)
                 "link" -> links += readLink(p)
-                "author" -> author = author ?: readAuthor(p)
+                "author" -> {
+                    val name = readAuthor(p)
+                    if (author == null) author = name
+                }
                 else -> skip(p)
             }
         }
