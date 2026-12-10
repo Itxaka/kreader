@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.Flow
 @Entity(tableName = "library")
 data class LibraryEntity(@PrimaryKey val id: Long, val title: String, val feedUrl: String, val coverUrl: String?)
 
+data class LibraryCover(val libraryId: Long, val coverUrl: String)
+
 @Entity(tableName = "series")
 data class SeriesEntity(
     @PrimaryKey val id: Long,
@@ -98,6 +100,10 @@ interface BookDao {
 interface CatalogDao {
     @Query("SELECT * FROM library ORDER BY title COLLATE NOCASE")
     fun libraries(): Flow<List<LibraryEntity>>
+
+    /** Series covers in a stable order, for the collage on a library tile. */
+    @Query("SELECT libraryId, coverUrl FROM series WHERE coverUrl IS NOT NULL ORDER BY libraryId, title COLLATE NOCASE")
+    fun seriesCovers(): Flow<List<LibraryCover>>
 
     @Query("SELECT * FROM library WHERE id = :id")
     suspend fun library(id: Long): LibraryEntity?

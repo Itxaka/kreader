@@ -55,6 +55,7 @@ fun HomeScreen(
 @Composable
 fun LibraryListScreen(catalogVm: CatalogViewModel, onLibrary: (Long) -> Unit, onSettings: () -> Unit) {
     val libs by catalogVm.libraries.collectAsStateWithLifecycle()
+    val previews by catalogVm.libraryPreviews.collectAsStateWithLifecycle()
     val refresh by catalogVm.refreshState.collectAsStateWithLifecycle()
     val direction by catalogVm.direction.collectAsStateWithLifecycle()
     var menuFor by remember { mutableStateOf<Long?>(null) }
@@ -64,7 +65,7 @@ fun LibraryListScreen(catalogVm: CatalogViewModel, onLibrary: (Long) -> Unit, on
                 items(libs.orEmpty(), key = { it.id }) { lib ->
                     val rtl = lib.id in direction.libraries
                     Box {
-                        CoverItem(lib.title, lib.coverUrl, { onLibrary(lib.id) }, onLongClick = { menuFor = lib.id })
+                        CoverItem(lib.title, null, { onLibrary(lib.id) }, onLongClick = { menuFor = lib.id }, collage = previews[lib.id]?.covers.orEmpty(), subtitle = previews[lib.id]?.let { "${it.seriesCount} series" })
                         RtlMenu(menuFor == lib.id, rtl, { menuFor = null }) { catalogVm.setLibraryRtl(lib.id, !rtl) }
                     }
                 }

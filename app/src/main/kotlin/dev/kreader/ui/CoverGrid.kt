@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -52,10 +54,13 @@ fun CoverItem(
     downloaded: Boolean = false,
     readProgress: Float = 0f,
     downloading: Float? = null,
+    /** Cover URLs to tile 2x2 behind the title, for things with no cover of their own (libraries). */
+    collage: List<String> = emptyList(),
+    subtitle: String? = null,
 ) {
     Column(modifier.alpha(if (dimmed) 0.4f else 1f).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(Surface)) {
-            run {
+            if (collage.isEmpty()) {
                 // Drawn behind the image: visible only when there is no cover or it fails to load.
                 Text(
                     title,
@@ -71,6 +76,32 @@ fun CoverItem(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (collage.isNotEmpty()) {
+                // 2x2 of the first covers with thin gaps, a gradient along the bottom, name and count on it.
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (row in 0..1) {
+                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            for (col in 0..1) {
+                                val url = collage.getOrNull(row * 2 + col)
+                                if (url != null) {
+                                    AsyncImage(url, null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxSize())
+                                } else {
+                                    Box(Modifier.weight(1f).fillMaxSize())
+                                }
+                            }
+                        }
+                    }
+                }
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xEE101114)),
+                    ),
+                )
+                Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                    Text(title, color = Ink, style = MaterialTheme.typography.titleLarge)
+                    if (subtitle != null) Text(subtitle, color = InkDim, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             if (downloading != null) {
                 Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(progress = { downloading.coerceIn(0.02f, 1f) }, color = Accent, modifier = Modifier.size(56.dp))
@@ -91,13 +122,16 @@ fun CoverItem(
                 )
             }
         }
-        Text(
-            title,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+        // A collage tile already carries its name inside.
+        if (collage.isEmpty()) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
     }
 }
 

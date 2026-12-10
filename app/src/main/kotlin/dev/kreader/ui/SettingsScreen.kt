@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,8 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.kreader.data.FontChoice
 import dev.kreader.data.HomeView
+import dev.kreader.data.PageTheme
 import dev.kreader.data.ProgressDisplay
 import dev.kreader.data.ReaderPrefs
 import dev.kreader.data.TopLabel
@@ -64,20 +63,10 @@ fun SettingsScreen(
                 prefs.progress,
             ) { onPrefs(prefs.copy(progress = it)) }
             Choice(
-                "Font (books)",
-                listOf(
-                    FontChoice.SERIF to "Serif", FontChoice.SANS to "Sans serif",
-                    FontChoice.DYSLEXIC to "Easy to read (OpenDyslexic)", FontChoice.MONO to "Monospace",
-                ),
-                prefs.font,
-            ) { onPrefs(prefs.copy(font = it)) }
-            Text("Text size (books)", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
-            Slider(
-                value = prefs.fontSize,
-                onValueChange = { onPrefs(prefs.copy(fontSize = it)) },
-                valueRange = 0.8f..2.0f,
-                steps = 11,
-            )
+                "Book page (EPUB)",
+                listOf(PageTheme.DARK to "Dark", PageTheme.LIGHT to "Light (dark text on white)"),
+                prefs.theme,
+            ) { onPrefs(prefs.copy(theme = it)) }
             Text("Server", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
             Text(serverUrl?.toHttpUrlOrNull()?.host ?: "")
             OutlinedButton(onClick = { confirm = true }) { Text("Change server") }

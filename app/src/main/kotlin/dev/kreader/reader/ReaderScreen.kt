@@ -144,7 +144,7 @@ private fun Pages(
     }
 
     AnimatedVisibility(overlay, Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().background(Color(0xCC000000))) {
+        Column(Modifier.fillMaxWidth().background(Color(0xF0101114))) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Ink) }
                 Text(

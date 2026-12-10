@@ -14,6 +14,7 @@ enum class HomeView { ALL, LIBRARIES }
 enum class TopLabel { TITLE, FILENAME }
 enum class ProgressDisplay { PERCENT, PAGE, BOTH, NONE }
 enum class FontChoice { SERIF, SANS, DYSLEXIC, MONO }
+enum class PageTheme { DARK, LIGHT }
 
 /**
  * Which things read right to left. Libraries are plain on/off. Series and books can also be forced
@@ -35,6 +36,8 @@ data class ReaderPrefs(
     val font: FontChoice = FontChoice.SERIF,
     /** EPUB text size as a multiplier of the book's default, 0.8 to 2.0. */
     val fontSize: Float = 1.0f,
+    /** EPUB page colours: light text on dark (default) or dark text on white. */
+    val theme: PageTheme = PageTheme.DARK,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -48,6 +51,7 @@ class SettingsRepository(private val context: Context) {
     private val progressKey = stringPreferencesKey("progress_display")
     private val fontKey = stringPreferencesKey("epub_font")
     private val fontSizeKey = stringPreferencesKey("epub_font_size")
+    private val themeKey = stringPreferencesKey("epub_theme")
 
     val readerPrefs: Flow<ReaderPrefs> = context.store.data.map { p ->
         ReaderPrefs(
@@ -55,6 +59,7 @@ class SettingsRepository(private val context: Context) {
             progress = p[progressKey]?.let { runCatching { ProgressDisplay.valueOf(it) }.getOrNull() } ?: ProgressDisplay.PERCENT,
             font = p[fontKey]?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() } ?: FontChoice.SERIF,
             fontSize = p[fontSizeKey]?.toFloatOrNull()?.coerceIn(0.8f, 2.0f) ?: 1.0f,
+            theme = p[themeKey]?.let { runCatching { PageTheme.valueOf(it) }.getOrNull() } ?: PageTheme.DARK,
         )
     }
 
@@ -64,6 +69,7 @@ class SettingsRepository(private val context: Context) {
             it[progressKey] = prefs.progress.name
             it[fontKey] = prefs.font.name
             it[fontSizeKey] = prefs.fontSize.toString()
+            it[themeKey] = prefs.theme.name
         }
     }
 
