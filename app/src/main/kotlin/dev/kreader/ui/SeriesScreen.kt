@@ -69,6 +69,11 @@ class SeriesViewModel(private val repo: BookRepository, settings: SettingsReposi
     private val _events = Channel<SeriesEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
     private val jobs = HashMap<Long, Job>()
+    private var allJob: Job? = null
+    private val _all = MutableStateFlow(false)
+
+    /** True while "Download all" is working through the series. */
+    val downloadingAll: StateFlow<Boolean> = _all
 
     init {
         viewModelScope.launch {
@@ -120,6 +125,33 @@ class SeriesViewModel(private val repo: BookRepository, settings: SettingsReposi
         }
     }
 
+    /** Fetches every missing book one after another. A second call stops it. Leaving the screen stops it too. */
+    fun downloadAll() {
+        if (allJob?.isActive == true) { allJob?.cancel(); return }
+        if (_offline.value) {
+            _events.trySend(SeriesEvent.Message("Can't reach the server"))
+            return
+        }
+        allJob = viewModelScope.launch {
+            _all.value = true
+            try {
+                for (b in repo.booksOnce(seriesId)) {
+                    if (b.localPath?.let { File(it).exists() } == true) continue
+                    try {
+                        repo.markDownloaded(b, repo.downloader.download(b))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        _events.trySend(SeriesEvent.Message("Download failed: ${b.title}"))
+                        break
+                    }
+                }
+            } finally {
+                _all.value = false
+            }
+        }
+    }
+
     fun markRead(book: BookEntity, read: Boolean) {
         viewModelScope.launch { repo.markRead(book, read) }
     }
@@ -142,6 +174,7 @@ fun SeriesScreen(
     val offline by vm.offline.collectAsStateWithLifecycle()
     val title by vm.title.collectAsStateWithLifecycle()
     val info by vm.info.collectAsStateWithLifecycle()
+    val busyAll by vm.downloadingAll.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var menuFor by remember { mutableStateOf<Long?>(null) }
 
@@ -162,7 +195,7 @@ fun SeriesScreen(
             } else {
                 CoverGrid {
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                        SeriesBanner(info, list, offline) { vm.tap(it) }
+                        SeriesBanner(info, list, offline, busyAll, vm::downloadAll) { vm.tap(it) }
                     }
                     items(list, key = { it.id }) { b ->
                         val isDownloaded = b.localPath != null
@@ -202,7 +235,8 @@ fun SeriesScreen(
 
 /** Cover, author, how far through the series you are, and one button to carry on. */
 @Composable
-private fun SeriesBanner(series: dev.kreader.data.SeriesEntity?, books: List<BookEntity>, offline: Boolean, onRead: (BookEntity) -> Unit) {
+private fun SeriesBanner(series: dev.kreader.data.SeriesEntity?, books: List<BookEntity>, offline: Boolean, busyAll: Boolean, onDownloadAll: () -> Unit, onRead: (BookEntity) -> Unit) {
+    val missing = books.count { it.localPath == null }
     val read = books.count { it.progress >= 0.98f }
     val target = books.firstOrNull { it.progress in 0.001f..0.979f } ?: books.firstOrNull { it.progress < 0.98f } ?: books.firstOrNull()
     val label = when {
@@ -237,6 +271,11 @@ private fun SeriesBanner(series: dev.kreader.data.SeriesEntity?, books: List<Boo
                     onClick = { onRead(target) },
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Accent, contentColor = androidx.compose.ui.graphics.Color(0xFF101114)),
                 ) { Text(label) }
+            }
+            if (busyAll || (missing > 0 && !offline)) {
+                androidx.compose.material3.TextButton(onClick = onDownloadAll) {
+                    Text(if (busyAll) "Stop downloading" else "Download all ($missing)", color = Accent, maxLines = 1)
+                }
             }
         }
     }

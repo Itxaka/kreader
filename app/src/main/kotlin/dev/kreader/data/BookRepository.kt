@@ -14,6 +14,7 @@ class BookRepository(
     private val sync: KavitaSync,
 ) {
     val inProgress = books.inProgress()
+    val downloads = books.downloadedFlow()
     fun books(seriesId: Long) = books.books(seriesId)
     suspend fun booksOnce(seriesId: Long) = books.booksOnce(seriesId)
     suspend fun book(id: Long) = books.book(id)
@@ -38,6 +39,10 @@ class BookRepository(
     suspend fun removeDownload(book: BookEntity) {
         downloader.remove(book)
         books.setLocalPath(book.id, null)
+    }
+
+    suspend fun removeAllDownloads() {
+        books.downloaded().forEach { removeDownload(it) }
     }
 
     suspend fun savePosition(book: BookEntity, position: String, progress: Float) {

@@ -23,6 +23,10 @@ fun seriesFactory(seriesId: Long, openBookId: Long = -1L) = viewModelFactory {
     initializer { (this[APPLICATION_KEY] as KReaderApp).let { SeriesViewModel(it.books, it.settings, seriesId, openBookId) } }
 }
 
+fun downloadsFactory() = viewModelFactory {
+    initializer { DownloadsViewModel((this[APPLICATION_KEY] as KReaderApp).books) }
+}
+
 fun readerFactory(bookId: Long) = viewModelFactory {
     initializer { ReaderViewModel(this[APPLICATION_KEY] as KReaderApp, bookId) }
 }
