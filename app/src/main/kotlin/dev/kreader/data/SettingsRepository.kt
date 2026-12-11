@@ -51,6 +51,8 @@ data class ReaderPrefs(
     val colors: ColorTheme = ColorTheme.EMBER,
     /** Volume keys turn pages in comics and PDFs (down = next). */
     val volumeKeys: Boolean = false,
+    /** Landscape comics and PDFs show two pages side by side. */
+    val spreads: Boolean = true,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -68,6 +70,7 @@ class SettingsRepository(private val context: Context) {
     private val modeKey = stringPreferencesKey("read_mode")
     private val colorsKey = stringPreferencesKey("colors")
     private val volumeKey = androidx.datastore.preferences.core.booleanPreferencesKey("volume_keys")
+    private val spreadsKey = androidx.datastore.preferences.core.booleanPreferencesKey("spreads")
     private val syncKey = androidx.datastore.preferences.core.booleanPreferencesKey("sync_progress")
 
     val readerPrefs: Flow<ReaderPrefs> = context.store.data.map { p ->
@@ -81,6 +84,7 @@ class SettingsRepository(private val context: Context) {
             sync = p[syncKey] ?: true,
             colors = p[colorsKey]?.let { runCatching { ColorTheme.valueOf(it) }.getOrNull() } ?: ColorTheme.EMBER,
             volumeKeys = p[volumeKey] ?: false,
+            spreads = p[spreadsKey] ?: true,
         )
     }
 
@@ -95,6 +99,7 @@ class SettingsRepository(private val context: Context) {
             it[syncKey] = prefs.sync
             it[colorsKey] = prefs.colors.name
             it[volumeKey] = prefs.volumeKeys
+            it[spreadsKey] = prefs.spreads
         }
     }
 

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -96,6 +97,18 @@ fun ReaderScreen(
     }
 }
 
+/** Cover on its own, then pairs: (1,2), (3,4)... Returns how many pager pages a book of [count] pages takes. */
+internal fun spreadCount(count: Int, spread: Boolean) = if (spread) count / 2 + 1 else count
+
+internal fun spreadOf(page: Int, spread: Boolean) = if (!spread || page == 0) page else (page + 1) / 2
+
+/** The book pages shown on pager page [index], lowest first. */
+internal fun spreadPages(index: Int, count: Int, spread: Boolean): List<Int> = when {
+    !spread -> listOf(index)
+    index == 0 -> listOf(0)
+    else -> listOfNotNull(2 * index - 1, (2 * index).takeIf { it < count })
+}
+
 @Composable
 private fun Pages(
     s: ReaderState.Ready,
@@ -107,16 +120,40 @@ private fun Pages(
     onSettings: () -> Unit,
     onNext: (BookEntity) -> Unit,
 ) {
-    val pager = rememberPagerState(initialPage = s.startPage) { s.source.count }
+    // Two pages side by side when the phone is on its side. The pager is rebuilt on a switch, keeping the place.
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val spread = prefs.spreads && config.screenWidthDp > config.screenHeightDp && s.source.count > 1
+    var page by remember { mutableIntStateOf(s.startPage) }
+    androidx.compose.runtime.key(spread) {
+        PagesBody(s, prefs, rtl, onRtl, spread, page, { first, last -> page = first; save(last) }, onBack, onSettings, onNext)
+    }
+}
+
+@Composable
+private fun PagesBody(
+    s: ReaderState.Ready,
+    prefs: ReaderPrefs,
+    rtl: Boolean,
+    onRtl: (Boolean) -> Unit,
+    spread: Boolean,
+    startPage: Int,
+    // The first page on screen (where a rotation picks up) and the last (what counts as read).
+    save: (first: Int, last: Int) -> Unit,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    onNext: (BookEntity) -> Unit,
+) {
+    val total = spreadCount(s.source.count, spread)
+    val pager = rememberPagerState(initialPage = spreadOf(startPage, spread)) { total }
     val scope = rememberCoroutineScope()
     var overlay by remember { mutableStateOf(false) }
     var zoomed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { save(it) } }
-    DisposableEffect(prefs.volumeKeys, s.source.count) {
+    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { val ps = spreadPages(it, s.source.count, spread); save(ps.first(), ps.last()) } }
+    DisposableEffect(prefs.volumeKeys, total) {
         if (prefs.volumeKeys) {
             dev.kreader.ReaderKeys.handler = { forward ->
-                scope.launch { pager.animateScrollToPage((pager.currentPage + if (forward) 1 else -1).coerceIn(0, s.source.count - 1)) }
+                scope.launch { pager.animateScrollToPage((pager.currentPage + if (forward) 1 else -1).coerceIn(0, total - 1)) }
                 true
             }
         }
@@ -125,15 +162,17 @@ private fun Pages(
     LaunchedEffect(overlay, rtl) { if (overlay) { delay(4_000); overlay = false } }
     // Warm the next page so a turn is instant.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
+        // A spread shows two pages, each gets half the width.
+        val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() } / (if (spread) 2 else 1)
         LaunchedEffect(pager.currentPage) {
-            if (pager.currentPage + 1 < s.source.count) s.source.load(pager.currentPage + 1, widthPx)
+            if (pager.currentPage + 1 < total) spreadPages(pager.currentPage + 1, s.source.count, spread).forEach { s.source.load(it, widthPx) }
         }
 
         HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, beyondViewportPageCount = 1, reverseLayout = rtl) { page ->
             ZoomablePage(
                 source = s.source,
-                index = page,
+                // On a spread the lower page is on the left, or on the right when reading right to left.
+                indices = spreadPages(page, s.source.count, spread).let { if (spread && rtl) it.reversed() else it },
                 widthPx = widthPx,
                 isCurrent = pager.currentPage == page,
                 onZoom = { zoomed = it },
@@ -143,11 +182,11 @@ private fun Pages(
                         // Left third goes back and right third goes forward, swapped when the book reads right to left.
                         at.x < size.width / 3f -> scope.launch {
                             val to = if (rtl) pager.currentPage + 1 else pager.currentPage - 1
-                            pager.animateScrollToPage(to.coerceIn(0, s.source.count - 1))
+                            pager.animateScrollToPage(to.coerceIn(0, total - 1))
                         }
                         at.x > size.width * 2f / 3f -> scope.launch {
                             val to = if (rtl) pager.currentPage - 1 else pager.currentPage + 1
-                            pager.animateScrollToPage(to.coerceIn(0, s.source.count - 1))
+                            pager.animateScrollToPage(to.coerceIn(0, total - 1))
                         }
                         else -> overlay = !overlay
                     }
@@ -178,13 +217,13 @@ private fun Pages(
 
     // On the last page the way on is one tap away; the menu always has it too.
     val next = s.next
-    if (next != null && (pager.currentPage == s.source.count - 1 || overlay)) {
+    if (next != null && (pager.currentPage == total - 1 || overlay)) {
         Box(Modifier.fillMaxSize().padding(bottom = 40.dp), contentAlignment = Alignment.BottomCenter) {
             NextVolumeButton(next.title) { onNext(next) }
         }
     }
 
-    val label = progressLabel(prefs.progress, pager.currentPage, s.source.count)
+    val label = progressLabel(prefs.progress, spreadPages(pager.currentPage, s.source.count, spread).last(), s.source.count)
     if (label != null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Text(label, color = InkDim, modifier = Modifier.padding(bottom = 6.dp))
@@ -210,7 +249,7 @@ private sealed interface PageImage {
 @Composable
 private fun ZoomablePage(
     source: PageSource,
-    index: Int,
+    indices: List<Int>,
     widthPx: Int,
     isCurrent: Boolean,
     onZoom: (Boolean) -> Unit,
@@ -219,11 +258,6 @@ private fun ZoomablePage(
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
-    var attempt by remember { mutableIntStateOf(0) }
-    val image by produceState<PageImage?>(null, index, attempt) {
-        value = null
-        value = source.load(index, widthPx)?.let { PageImage.Loaded(it) } ?: PageImage.Failed
-    }
 
     LaunchedEffect(scale, isCurrent) { if (isCurrent) onZoom(scale > 1.01f) }
     LaunchedEffect(isCurrent) { if (!isCurrent) { scale = 1f; offset = Offset.Zero } }
@@ -249,6 +283,28 @@ private fun ZoomablePage(
             },
         contentAlignment = Alignment.Center,
     ) {
+        Row(Modifier.fillMaxSize().graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y)) {
+            indices.forEachIndexed { slot, index ->
+                // In a pair the two pages meet at the spine.
+                val align = when {
+                    indices.size < 2 -> Alignment.Center
+                    slot == 0 -> Alignment.CenterEnd
+                    else -> Alignment.CenterStart
+                }
+                PageCell(source, index, widthPx, align, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageCell(source: PageSource, index: Int, widthPx: Int, align: Alignment, modifier: Modifier) {
+    var attempt by remember { mutableIntStateOf(0) }
+    val image by produceState<PageImage?>(null, index, attempt) {
+        value = null
+        value = source.load(index, widthPx)?.let { PageImage.Loaded(it) } ?: PageImage.Failed
+    }
+    Box(modifier, contentAlignment = Alignment.Center) {
         when (val img = image) {
             null -> CircularProgressIndicator()
             PageImage.Failed -> TextButton({ attempt++ }) { Text("Couldn't load this page. Tap to retry.") }
@@ -256,9 +312,8 @@ private fun ZoomablePage(
                 bitmap = img.bitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().graphicsLayer(
-                    scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y,
-                ),
+                alignment = align,
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

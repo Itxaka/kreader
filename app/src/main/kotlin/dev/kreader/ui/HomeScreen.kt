@@ -121,7 +121,7 @@ fun SeriesGridScreen(
                         OutlinedTextField(
                             value = query,
                             onValueChange = { vm.query.value = it },
-                            placeholder = { Text("Filter by title or author") },
+                            placeholder = { Text("Search series, authors, volumes") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )

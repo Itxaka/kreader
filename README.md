@@ -11,8 +11,10 @@ Formats: EPUB (paginated, via Readium), PDF, CBZ and CBR.
 | <img src="screenshots/home.png" alt="Home" width="220"> | <img src="screenshots/libraries.png" alt="Libraries" width="220"> | <img src="screenshots/series.png" alt="Series" width="220"> | <img src="screenshots/settings.png" alt="Settings" width="220"> |
 | **More settings** | **Comic** | **Comic menu** | **Manga, right to left** |
 | <img src="screenshots/settings-more.png" alt="More settings" width="220"> | <img src="screenshots/reader-comic.png" alt="Comic" width="220"> | <img src="screenshots/reader-comic-menu.png" alt="Comic menu" width="220"> | <img src="screenshots/reader-manga-rtl.png" alt="Manga, right to left" width="220"> |
-| **EPUB** | **EPUB menu** | **EPUB, light page** |   |
-| <img src="screenshots/reader-epub.png" alt="EPUB" width="220"> | <img src="screenshots/reader-epub-menu.png" alt="EPUB menu" width="220"> | <img src="screenshots/reader-epub-light.png" alt="EPUB, light page" width="220"> |   |
+| **EPUB** | **EPUB menu** | **EPUB, light page** | **Downloads** |
+| <img src="screenshots/reader-epub.png" alt="EPUB" width="220"> | <img src="screenshots/reader-epub-menu.png" alt="EPUB menu" width="220"> | <img src="screenshots/reader-epub-light.png" alt="EPUB, light page" width="220"> | <img src="screenshots/downloads.png" alt="Downloads" width="220"> |
+| **Search** | **Landscape, two pages** |   |   |
+| <img src="screenshots/search.png" alt="Search" width="220"> | <img src="screenshots/reader-landscape.png" alt="Landscape, two pages" width="220"> |   |   |
 
 Five colour themes, picked in Settings: Ember, Ocean, Forest, Rose and Black.
 
@@ -32,7 +34,7 @@ The OPDS link contains your API key. It is stored only on the device. Never comm
 
 ## Using it
 
-- **Home:** all your books as covers, most recently opened first. Type in the filter box to search by title or author. Pull down to refresh.
+- **Home:** all your books as covers, most recently opened first. Type in the search box to find a series by its title, its author or the title of one of its volumes (volumes are searched in series you have opened). Pull down to refresh.
 - **Settings:**
   - start on all books or on the libraries list
   - show the book title or the file name at the top of the reader
@@ -41,10 +43,15 @@ The OPDS link contains your API key. It is stored only on the device. Never comm
   - sync reading progress with Kavita (comics and PDFs)
   - five colour themes: Ember, Ocean, Forest, Rose and a pure Black for OLED screens
   - volume keys turn pages in comics and PDFs
+  - two pages side by side in landscape (on by default)
+  - Manage downloads, a list of what is saved on the device
   - the EPUB page colours (font and size are in the reader's own menu)
 - **Reading:** tap the left edge for the previous page, the right edge for the next page, and the middle to show the menu. The menu has back, settings, and, for comics, manga and PDF, a "Read right to left" switch for that book.
 - **Manga:** long-press a library or a series and switch on "Read right to left". Everything inside then reads right to left. A switch on a series or a book overrides the library setting. EPUBs follow their own metadata instead.
 - **Downloads:** by default a tap downloads the book and opens it. Tap again while it downloads to cancel. Long-press a downloaded book to remove it from the device.
+- **Download a whole series:** the series page has a "Download all" button that fetches every missing volume one after another. Tap it again to stop. It stops too when you leave the series page.
+- **Manage downloads:** Settings, Manage downloads lists every saved book with its size and the total. Remove one, or all of them. Your place in each book is kept.
+- **Landscape:** turn the phone on its side and comics and PDFs show two pages side by side, the cover on its own, right to left for manga. Turn it back and you keep your place.
 - **Streaming:** in Settings, "Comics and PDFs" can be set to stream. The book then opens at once and the app fetches one page at a time from your server, so a 600 MB PDF costs no storage and no wait. You need a connection to read it. Long-press a book to download it anyway. EPUBs are always downloaded.
 - **Series page:** cover, author, how many volumes you have read and a Continue button that opens the right one.
 - **Next volume:** on the last page of a book, a Next button opens the following volume in the series. The reader menu has it too.
@@ -63,7 +70,7 @@ A live test against a real server runs only when `KAVITA_OPDS_URL` is set.
 
 ## GitHub Actions
 
-`.github/workflows/build.yml` runs the unit tests and builds a release APK on every push and pull request, and uploads it as the `kreader-apk` artifact. Pushing a tag such as `v0.5` also publishes a GitHub release with the APK.
+`.github/workflows/build.yml` runs the unit tests and builds a release APK on every push and pull request, and uploads it as the `kreader-apk` artifact. Pushing a tag such as `v0.6.0` also publishes a GitHub release with the APK.
 
 Without secrets the release APK is signed with the debug key. To sign with your own key, add the repository secrets `KEYSTORE_BASE64` (base64 of the keystore), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
 

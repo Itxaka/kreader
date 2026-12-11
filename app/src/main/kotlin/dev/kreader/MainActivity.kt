@@ -26,6 +26,7 @@ import dev.kreader.epub.EpubReaderScreen
 import dev.kreader.opds.BookFormat
 import dev.kreader.reader.ReaderScreen
 import dev.kreader.ui.CatalogViewModel
+import dev.kreader.ui.DownloadsScreen
 import dev.kreader.ui.HomeScreen
 import dev.kreader.ui.KReaderTheme
 import dev.kreader.ui.SeriesGridScreen
@@ -136,8 +137,10 @@ private fun AppNav(app: KReaderApp, server: String?) {
                 onHomeView = { v -> scope.launch { app.settings.setHomeView(v) } },
                 onPrefs = { p -> scope.launch { app.settings.setReaderPrefs(p) } },
                 onChangeServer = { catalogVm.forgetServer() },
+                onDownloads = { nav.navigate("downloads") },
                 onBack = { nav.popBackStack() },
             )
         }
+        composable("downloads") { DownloadsScreen(onBack = { nav.popBackStack() }) }
     }
 }

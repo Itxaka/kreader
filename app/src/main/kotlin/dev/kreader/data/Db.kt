@@ -83,6 +83,9 @@ interface BookDao {
     @Query("SELECT * FROM book WHERE localPath IS NOT NULL")
     suspend fun downloaded(): List<BookEntity>
 
+    @Query("SELECT * FROM book WHERE localPath IS NOT NULL ORDER BY title COLLATE NOCASE")
+    fun downloadedFlow(): Flow<List<BookEntity>>
+
     @Query("DELETE FROM book")
     suspend fun clear()
 
@@ -121,7 +124,8 @@ interface CatalogDao {
     @Query(
         """SELECT * FROM series
            WHERE (:lib = 0 OR libraryId = :lib)
-             AND (:q = '' OR title LIKE '%' || :q || '%' OR author LIKE '%' || :q || '%')
+             AND (:q = '' OR title LIKE '%' || :q || '%' OR author LIKE '%' || :q || '%'
+                  OR id IN (SELECT seriesId FROM book WHERE title LIKE '%' || :q || '%'))
            ORDER BY (lastOpenedAt IS NULL), lastOpenedAt DESC, title COLLATE NOCASE""",
     )
     fun series(lib: Long, q: String): Flow<List<SeriesEntity>>

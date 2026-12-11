@@ -48,6 +48,7 @@ fun SettingsScreen(
     onHomeView: (HomeView) -> Unit,
     onPrefs: (ReaderPrefs) -> Unit,
     onChangeServer: () -> Unit,
+    onDownloads: () -> Unit,
     onBack: () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -79,6 +80,7 @@ fun SettingsScreen(
                 "Streaming loads one page at a time, so a huge PDF opens at once and uses no storage. It needs a connection. Long-press a book to download it anyway. EPUBs are always downloaded.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            OutlinedButton(onClick = onDownloads) { Text("Manage downloads") }
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(selected = prefs.sync, role = Role.Switch, onClick = { onPrefs(prefs.copy(sync = !prefs.sync)) }),
                 verticalAlignment = Alignment.CenterVertically,
@@ -115,6 +117,16 @@ fun SettingsScreen(
                     Text("Comics and PDFs. Volume down is the next page.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 androidx.compose.material3.Switch(checked = prefs.volumeKeys, onCheckedChange = null)
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(selected = prefs.spreads, role = Role.Switch, onClick = { onPrefs(prefs.copy(spreads = !prefs.spreads)) }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Two pages in landscape", style = MaterialTheme.typography.bodyLarge)
+                    Text("Comics and PDFs. The cover stays on its own.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(checked = prefs.spreads, onCheckedChange = null)
             }
             Choice(
                 "Book page (EPUB)",
