@@ -29,6 +29,7 @@ private val colors = darkColorScheme(
 
 private val typography = Typography(
     titleLarge = TextStyle(fontFamily = FontFamily.Serif, fontSize = 28.sp, color = Ink),
+    titleMedium = TextStyle(fontFamily = FontFamily.Serif, fontSize = 20.sp, color = Ink),
     bodyLarge = TextStyle(fontFamily = FontFamily.Serif, fontSize = 17.sp, color = Ink),
     bodyMedium = TextStyle(fontFamily = FontFamily.Serif, fontSize = 15.sp, color = Ink),
 )
