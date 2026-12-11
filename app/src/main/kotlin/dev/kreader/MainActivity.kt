@@ -37,8 +37,20 @@ import dev.kreader.ui.catalogFactory
 import dev.kreader.ui.setupFactory
 import kotlinx.coroutines.launch
 
+/** Set by a reader while it is on screen and wants the volume keys. Return true when the key was used. */
+object ReaderKeys {
+    var handler: ((forward: Boolean) -> Boolean)? = null
+}
+
 class MainActivity : FragmentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
+    /** Volume keys turn pages while a comic or PDF reader asks for them. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val forward = keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN
+        if ((forward || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) && ReaderKeys.handler?.invoke(forward) == true) return true
+        return super.onKeyDown(keyCode, event)
+    }
+
+override fun onCreate(savedInstanceState: Bundle?) {
         // Fragments (the EPUB navigator) cannot be restored without the Readium factory, so never restore them.
         super.onCreate(null)
         // Dark app: light status and navigation bar icons on a transparent bar.
@@ -48,6 +60,9 @@ class MainActivity : FragmentActivity() {
         )
         val app = application as KReaderApp
         setContent {
+            val look by app.settings.readerPrefs.collectAsStateWithLifecycle(initialValue = ReaderPrefs())
+            val colours = look.colors // read here so a change recomposes
+            androidx.compose.runtime.SideEffect { dev.kreader.ui.Palette.theme = colours }
             KReaderTheme {
               Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 val server by app.settings.serverUrl.collectAsStateWithLifecycle(initialValue = "")

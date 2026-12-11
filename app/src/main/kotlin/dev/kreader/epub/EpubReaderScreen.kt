@@ -165,6 +165,7 @@ private fun Book(
                 )
                 Text("A", color = Ink, style = MaterialTheme.typography.headlineSmall)
             }
+            dev.kreader.reader.BrightnessRow()
         }
     }
 

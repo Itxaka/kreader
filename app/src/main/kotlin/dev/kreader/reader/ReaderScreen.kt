@@ -113,6 +113,15 @@ private fun Pages(
     var zoomed by remember { mutableStateOf(false) }
 
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { save(it) } }
+    DisposableEffect(prefs.volumeKeys, s.source.count) {
+        if (prefs.volumeKeys) {
+            dev.kreader.ReaderKeys.handler = { forward ->
+                scope.launch { pager.animateScrollToPage((pager.currentPage + if (forward) 1 else -1).coerceIn(0, s.source.count - 1)) }
+                true
+            }
+        }
+        onDispose { dev.kreader.ReaderKeys.handler = null }
+    }
     LaunchedEffect(overlay, rtl) { if (overlay) { delay(4_000); overlay = false } }
     // Warm the next page so a turn is instant.
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -163,6 +172,7 @@ private fun Pages(
                 Text("Read right to left", color = Ink, modifier = Modifier.weight(1f))
                 Switch(checked = rtl, onCheckedChange = onRtl)
             }
+            BrightnessRow()
         }
     }
 
@@ -308,5 +318,29 @@ fun NextVolumeButton(title: String, onClick: () -> Unit) {
     ) {
         Text("Next: $title", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp))
+    }
+}
+
+/** Screen brightness for this reader only: the slider overrides the system level and the override ends with the reader. */
+@Composable
+fun BrightnessRow() {
+    val window = LocalView.current.context.findActivity()?.window
+    var level by remember { mutableStateOf(0.6f) }
+    DisposableEffect(window) {
+        onDispose {
+            window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE } }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Brightness", color = Ink)
+        androidx.compose.material3.Slider(
+            value = level,
+            onValueChange = { v ->
+                level = v
+                window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = v } }
+            },
+            valueRange = 0.02f..1f,
+            modifier = Modifier.weight(1f).padding(start = 16.dp),
+        )
     }
 }

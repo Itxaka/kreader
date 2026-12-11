@@ -1,6 +1,12 @@
 package dev.kreader.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,6 +17,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +58,9 @@ class SeriesViewModel(private val repo: BookRepository, settings: SettingsReposi
     val books = repo.books(seriesId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val downloading = repo.downloader.progress
 
+    private val _info = MutableStateFlow<dev.kreader.data.SeriesEntity?>(null)
+    val info: StateFlow<dev.kreader.data.SeriesEntity?> = _info
+
     private val _title = MutableStateFlow("")
     val title: StateFlow<String> = _title
     private val _offline = MutableStateFlow(false)
@@ -63,6 +73,7 @@ class SeriesViewModel(private val repo: BookRepository, settings: SettingsReposi
     init {
         viewModelScope.launch {
             _title.value = repo.seriesTitle(seriesId)
+            _info.value = repo.series(seriesId)
             try { repo.refresh(seriesId) } catch (e: OpdsError) { _offline.value = true }
             // A series with one file never shows its own screen: go straight into the book.
             val list = repo.booksOnce(seriesId)
@@ -130,6 +141,7 @@ fun SeriesScreen(
     val progress by vm.downloading.collectAsStateWithLifecycle()
     val offline by vm.offline.collectAsStateWithLifecycle()
     val title by vm.title.collectAsStateWithLifecycle()
+    val info by vm.info.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var menuFor by remember { mutableStateOf<Long?>(null) }
 
@@ -149,6 +161,9 @@ fun SeriesScreen(
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else {
                 CoverGrid {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        SeriesBanner(info, list, offline) { vm.tap(it) }
+                    }
                     items(list, key = { it.id }) { b ->
                         val isDownloaded = b.localPath != null
                         Box {
@@ -180,6 +195,48 @@ fun SeriesScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Cover, author, how far through the series you are, and one button to carry on. */
+@Composable
+private fun SeriesBanner(series: dev.kreader.data.SeriesEntity?, books: List<BookEntity>, offline: Boolean, onRead: (BookEntity) -> Unit) {
+    val read = books.count { it.progress >= 0.98f }
+    val target = books.firstOrNull { it.progress in 0.001f..0.979f } ?: books.firstOrNull { it.progress < 0.98f } ?: books.firstOrNull()
+    val label = when {
+        books.isEmpty() -> ""
+        read == books.size -> "Read again"
+        read > 0 || books.any { it.progress > 0f } -> "Continue"
+        else -> "Start reading"
+    }
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Accent.copy(alpha = 0.22f), Surface)))
+            .padding(14.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+    ) {
+        coil.compose.AsyncImage(
+            model = series?.coverUrl, contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.width(96.dp).aspectRatio(2f / 3f).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+        )
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+            Text(series?.title.orEmpty(), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            series?.author?.let { Text(it, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = InkDim, maxLines = 1) }
+            Text("$read of ${books.size} read", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = Accent)
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { if (books.isEmpty()) 0f else read.toFloat() / books.size },
+                color = Accent, trackColor = androidx.compose.ui.graphics.Color(0x33FFFFFF),
+                modifier = Modifier.fillMaxWidth().height(4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp)),
+            )
+            if (target != null && !(offline && target.localPath == null)) {
+                androidx.compose.material3.Button(
+                    onClick = { onRead(target) },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Accent, contentColor = androidx.compose.ui.graphics.Color(0xFF101114)),
+                ) { Text(label) }
             }
         }
     }

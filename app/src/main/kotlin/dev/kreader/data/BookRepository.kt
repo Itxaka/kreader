@@ -21,6 +21,7 @@ class BookRepository(
     /** The book after this one in its series, or null at the end. */
     suspend fun nextBook(book: BookEntity): BookEntity? =
         books.booksOnce(book.seriesId).let { list -> list.getOrNull(list.indexOfFirst { it.id == book.id } + 1) }.takeIf { book.seriesId != 0L }
+    suspend fun series(id: Long) = catalog.seriesById(id)
     suspend fun seriesTitle(id: Long) = catalog.seriesById(id)?.title ?: ""
 
     /** Fetches the series feed and stores its files. Throws [dev.kreader.opds.OpdsError] when offline. */

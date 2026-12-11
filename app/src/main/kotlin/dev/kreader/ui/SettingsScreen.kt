@@ -25,6 +25,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import dev.kreader.data.ColorTheme
 import dev.kreader.data.HomeView
 import dev.kreader.data.PageTheme
 import dev.kreader.data.ProgressDisplay
@@ -81,6 +88,33 @@ fun SettingsScreen(
                     Text("Comics and PDFs. Your place follows you between apps and devices.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 androidx.compose.material3.Switch(checked = prefs.sync, onCheckedChange = null)
+            }
+            Text("Colours", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ColorTheme.entries.forEach { t ->
+                    val p = Palette.of(t)
+                    Column(
+                        Modifier.weight(1f).selectable(selected = prefs.colors == t, role = Role.RadioButton, onClick = { onPrefs(prefs.copy(colors = t)) }),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier.size(52.dp).clip(CircleShape).background(p.page)
+                                .border(if (prefs.colors == t) 3.dp else 1.dp, if (prefs.colors == t) p.accent else InkDim, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) { Box(Modifier.size(22.dp).clip(CircleShape).background(p.accent)) }
+                        Text(t.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(selected = prefs.volumeKeys, role = Role.Switch, onClick = { onPrefs(prefs.copy(volumeKeys = !prefs.volumeKeys)) }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Volume keys turn pages", style = MaterialTheme.typography.bodyLarge)
+                    Text("Comics and PDFs. Volume down is the next page.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(checked = prefs.volumeKeys, onCheckedChange = null)
             }
             Choice(
                 "Book page (EPUB)",
