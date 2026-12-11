@@ -3,12 +3,19 @@ package dev.kreader.ui
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -50,7 +57,10 @@ import coil.compose.AsyncImage
 import dev.kreader.data.BookEntity
 import dev.kreader.data.HomeView
 
-/** Decides what the entry screen is: everything at once, or the libraries (skipped when there is only one). */
+/**
+ * Decides what the entry screen is: everything at once, or the libraries (skipped when there is only one).
+ * The title flips between the two without touching the start-screen setting.
+ */
 @Composable
 fun HomeScreen(
     homeView: HomeView,
@@ -62,23 +72,27 @@ fun HomeScreen(
 ) {
     val libraries by catalogVm.libraries.collectAsStateWithLifecycle()
     val libs = libraries
+    var view by rememberSaveable(homeView) { mutableStateOf(homeView) }
+    val flip = if (libs != null && libs.size > 1) {
+        { view = if (view == HomeView.ALL) HomeView.LIBRARIES else HomeView.ALL }
+    } else null
     when {
-        homeView == HomeView.ALL -> SeriesGridScreen(0, null, catalogVm, onSeries, onSettings, onBook)
+        view == HomeView.ALL -> SeriesGridScreen(0, null, catalogVm, onSeries, onSettings, onBook, onTitle = flip)
         libs == null -> Box(Modifier.fillMaxSize())
         libs.size == 1 -> SeriesGridScreen(libs[0].id, null, catalogVm, onSeries, onSettings)
-        else -> LibraryListScreen(catalogVm, onLibrary, onSettings)
+        else -> LibraryListScreen(catalogVm, onLibrary, onSettings, onTitle = flip)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryListScreen(catalogVm: CatalogViewModel, onLibrary: (Long) -> Unit, onSettings: () -> Unit) {
+fun LibraryListScreen(catalogVm: CatalogViewModel, onLibrary: (Long) -> Unit, onSettings: () -> Unit, onTitle: (() -> Unit)? = null) {
     val libs by catalogVm.libraries.collectAsStateWithLifecycle()
     val previews by catalogVm.libraryPreviews.collectAsStateWithLifecycle()
     val refresh by catalogVm.refreshState.collectAsStateWithLifecycle()
     val direction by catalogVm.direction.collectAsStateWithLifecycle()
     var menuFor by remember { mutableStateOf<Long?>(null) }
-    Scaffold(topBar = { Bar("Library", onBack = null, onSettings = onSettings) }) { pad ->
+    Scaffold(topBar = { Bar("Library", onBack = null, onSettings = onSettings, onTitle = onTitle) }) { pad ->
         PullToRefreshBox(refresh.busy, catalogVm::refresh, Modifier.padding(pad)) {
             CoverGrid {
                 items(libs.orEmpty(), key = { it.id }) { lib ->
@@ -102,6 +116,7 @@ fun SeriesGridScreen(
     onSeries: (Long) -> Unit,
     onSettings: () -> Unit,
     onBook: (Long) -> Unit = {},
+    onTitle: (() -> Unit)? = null,
     vm: GridViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         key = "grid-$libraryId",
         factory = gridFactory(libraryId),
@@ -113,7 +128,7 @@ fun SeriesGridScreen(
     val direction by catalogVm.direction.collectAsStateWithLifecycle()
     val reading by catalogVm.continueReading.collectAsStateWithLifecycle()
     var menuFor by remember { mutableStateOf<Long?>(null) }
-    Scaffold(containerColor = Color.Transparent, topBar = { Bar("Books", onBack, onSettings) }) { pad ->
+    Scaffold(containerColor = Color.Transparent, topBar = { Bar("Books", onBack, onSettings, onTitle) }) { pad ->
         PullToRefreshBox(refresh.busy, catalogVm::refresh, Modifier.padding(pad)) {
             Box(Modifier.fillMaxSize()) {
                 CoverGrid {
@@ -152,17 +167,31 @@ fun SeriesGridScreen(
     }
 }
 
+/**
+ * Top bar. [onTitle] makes the title a switch (a small arrow shows it). Buttons sit a little in from the
+ * edges and the bar keeps clear of the notch, so rounded screen corners and phone cases do not get in the way.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Bar(title: String, onBack: (() -> Unit)?, onSettings: (() -> Unit)?) {
+fun Bar(title: String, onBack: (() -> Unit)?, onSettings: (() -> Unit)?, onTitle: (() -> Unit)? = null) {
     TopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        title = {
+            if (onTitle == null) Text(title, style = MaterialTheme.typography.titleLarge)
+            else Row(
+                Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onTitle).padding(start = 4.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                Icon(Icons.Filled.ArrowDropDown, "Switch between books and libraries", Modifier.size(32.dp))
+            }
+        },
         navigationIcon = {
-            if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            if (onBack != null) IconButton(onBack, Modifier.padding(start = 12.dp).size(56.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         },
         actions = {
-            if (onSettings != null) IconButton(onSettings) { Icon(Icons.Filled.Settings, "Settings") }
+            if (onSettings != null) IconButton(onSettings, Modifier.padding(end = 12.dp).size(56.dp)) { Icon(Icons.Filled.Settings, "Settings") }
         },
+        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         modifier = Modifier.background(Brush.verticalGradient(listOf(Accent.copy(alpha = 0.22f), Color.Transparent))),
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
     )

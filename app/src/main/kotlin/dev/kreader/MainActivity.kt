@@ -5,7 +5,11 @@ import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -67,10 +71,13 @@ override fun onCreate(savedInstanceState: Bundle?) {
             KReaderTheme {
               Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 val server by app.settings.serverUrl.collectAsStateWithLifecycle(initialValue = "")
-                when (server) {
-                    "" -> Unit // first DataStore read still pending
-                    null -> SetupScreen(viewModel<SetupViewModel>(factory = setupFactory()))
-                    else -> AppNav(app, server)
+                // Nothing is drawn under the notch or the camera hole, on any screen.
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+                    when (server) {
+                        "" -> Unit // first DataStore read still pending
+                        null -> SetupScreen(viewModel<SetupViewModel>(factory = setupFactory()))
+                        else -> AppNav(app, server)
+                    }
                 }
               }
             }
