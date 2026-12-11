@@ -64,6 +64,7 @@ fun EpubReaderScreen(
     bookId: Long,
     onBack: () -> Unit,
     onSettings: () -> Unit,
+    onNext: (dev.kreader.data.BookEntity) -> Unit,
     vm: EpubViewModel = viewModel(key = "epub-$bookId", factory = epubFactory(bookId)),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -77,7 +78,7 @@ fun EpubReaderScreen(
                 Text(s.message, color = Ink, modifier = Modifier.align(Alignment.Center))
                 TextButton(onBack, Modifier.align(Alignment.BottomCenter).padding(32.dp)) { Text("Back") }
             }
-            is EpubState.Ready -> Book(s, prefs, locator, vm::onLocator, vm::setFont, vm::setFontSize, vm::setTheme, onBack, onSettings)
+            is EpubState.Ready -> Book(s, prefs, locator, vm::onLocator, vm::setFont, vm::setFontSize, vm::setTheme, onBack, onSettings, onNext)
         }
     }
 }
@@ -93,6 +94,7 @@ private fun Book(
     onTheme: (PageTheme) -> Unit,
     onBack: () -> Unit,
     onSettings: () -> Unit,
+    onNext: (dev.kreader.data.BookEntity) -> Unit,
 ) {
     val activity = LocalContext.current.findFragmentActivity()
     var navigator by remember { mutableStateOf<EpubNavigatorFragment?>(null) }
@@ -163,6 +165,15 @@ private fun Book(
                 )
                 Text("A", color = Ink, style = MaterialTheme.typography.headlineSmall)
             }
+            dev.kreader.reader.BrightnessRow()
+        }
+    }
+
+    val next = s.next
+    val nearEnd = (locator?.locations?.totalProgression ?: 0.0) >= 0.97
+    if (next != null && (overlay || nearEnd)) {
+        Box(Modifier.fillMaxSize().padding(bottom = 40.dp), contentAlignment = Alignment.BottomCenter) {
+            dev.kreader.reader.NextVolumeButton(next.title) { onNext(next) }
         }
     }
 

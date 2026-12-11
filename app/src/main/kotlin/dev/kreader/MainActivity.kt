@@ -37,8 +37,20 @@ import dev.kreader.ui.catalogFactory
 import dev.kreader.ui.setupFactory
 import kotlinx.coroutines.launch
 
+/** Set by a reader while it is on screen and wants the volume keys. Return true when the key was used. */
+object ReaderKeys {
+    var handler: ((forward: Boolean) -> Boolean)? = null
+}
+
 class MainActivity : FragmentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
+    /** Volume keys turn pages while a comic or PDF reader asks for them. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val forward = keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN
+        if ((forward || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) && ReaderKeys.handler?.invoke(forward) == true) return true
+        return super.onKeyDown(keyCode, event)
+    }
+
+override fun onCreate(savedInstanceState: Bundle?) {
         // Fragments (the EPUB navigator) cannot be restored without the Readium factory, so never restore them.
         super.onCreate(null)
         // Dark app: light status and navigation bar icons on a transparent bar.
@@ -48,6 +60,9 @@ class MainActivity : FragmentActivity() {
         )
         val app = application as KReaderApp
         setContent {
+            val look by app.settings.readerPrefs.collectAsStateWithLifecycle(initialValue = ReaderPrefs())
+            val colours = look.colors // read here so a change recomposes
+            androidx.compose.runtime.SideEffect { dev.kreader.ui.Palette.theme = colours }
             KReaderTheme {
               Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 val server by app.settings.serverUrl.collectAsStateWithLifecycle(initialValue = "")
@@ -84,26 +99,35 @@ private fun AppNav(app: KReaderApp, server: String?) {
             val id = it.arguments!!.getLong("id")
             SeriesGridScreen(id, { nav.popBackStack() }, catalogVm, { s -> nav.navigate("series/$s") }, { nav.navigate("settings") })
         }
-        composable("series/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
+        composable(
+            "series/{id}?open={open}",
+            listOf(navArgument("id") { type = NavType.LongType }, navArgument("open") { type = NavType.LongType; defaultValue = -1L }),
+        ) {
             val seriesId = it.arguments!!.getLong("id")
+            val openBook = it.arguments!!.getLong("open")
             SeriesScreen(
                 seriesId,
+                openBookId = openBook,
                 onBack = { nav.popBackStack() },
                 onOpen = { bookId, replace ->
                     nav.navigate("reader/$bookId") {
                         // A single-file series has no screen of its own, so back from the book goes home.
-                        if (replace) popUpTo("series/{id}") { inclusive = true }
+                        if (replace) popUpTo("series/{id}?open={open}") { inclusive = true }
                     }
                 },
             )
         }
         composable("reader/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
             val bookId = it.arguments!!.getLong("id")
+            // Leave this book and let the series screen open the next one (it downloads it first when needed).
+            val nextBook: (dev.kreader.data.BookEntity) -> Unit = { next ->
+                nav.navigate("series/${next.seriesId}?open=${next.id}") { popUpTo("reader/{id}") { inclusive = true } }
+            }
             val format by produceState<String?>(null, bookId) { value = app.books.book(bookId)?.format }
             when (format) {
                 null -> Unit
-                BookFormat.EPUB.name -> EpubReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") })
-                else -> ReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") })
+                BookFormat.EPUB.name -> EpubReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") }, onNext = nextBook)
+                else -> ReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") }, onNext = nextBook)
             }
         }
         composable("settings") {

@@ -24,4 +24,7 @@ data class Book(
     val pageCount: Int?,
     /** OPDS-PSE page URL with a `{pageNumber}` placeholder (0-based), or null when the server offers none. */
     val streamUrl: String? = null,
+    /** Where the server says you stopped (0-based page) and when, in epoch millis. Null when it has no record. */
+    val serverPage: Int? = null,
+    val serverReadAt: Long? = null,
 )

@@ -5,6 +5,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import dev.kreader.data.AppDb
 import dev.kreader.data.BookRepository
+import dev.kreader.data.KavitaSync
 import dev.kreader.data.CatalogRepository
 import dev.kreader.data.Downloader
 import dev.kreader.epub.PublicationLoader
@@ -27,7 +28,8 @@ class KReaderApp : Application(), ImageLoaderFactory {
     val catalog: CatalogRepository by lazy { CatalogRepository(opds, db.catalog()) }
 
     val publications: PublicationLoader by lazy { PublicationLoader(this) }
-    val books: BookRepository by lazy { BookRepository(opds, db.books(), db.catalog(), Downloader(http, this)) }
+    val sync: KavitaSync by lazy { KavitaSync(http, settings) }
+    val books: BookRepository by lazy { BookRepository(opds, db.books(), db.catalog(), Downloader(http, this), sync) }
 
     /** Covers go through the same OkHttp client as the feeds. */
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this).okHttpClient(http).crossfade(true).respectCacheHeaders(false).build()

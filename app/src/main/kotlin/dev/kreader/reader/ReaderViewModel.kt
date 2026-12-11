@@ -16,7 +16,7 @@ import java.io.File
 sealed interface ReaderState {
     data object Loading : ReaderState
     data class Error(val message: String) : ReaderState
-    data class Ready(val book: BookEntity, val source: PageSource, val startPage: Int) : ReaderState
+    data class Ready(val book: BookEntity, val source: PageSource, val startPage: Int, val next: BookEntity? = null) : ReaderState
 }
 
 class ReaderViewModel(private val app: KReaderApp, bookId: Long) : ViewModel() {
@@ -55,7 +55,7 @@ class ReaderViewModel(private val app: KReaderApp, bookId: Long) : ViewModel() {
                         app.settings.direction.collect { _rtl.value = it.forBook(book.id, book.seriesId, libraryId) }
                     }
                     val start = (book.position?.toIntOrNull() ?: 0).coerceIn(0, source.count - 1)
-                    ReaderState.Ready(book, source, start)
+                    ReaderState.Ready(book, source, start, repo.nextBook(book))
                 }
             } catch (e: Exception) {
                 ReaderState.Error("Can't open this file.")

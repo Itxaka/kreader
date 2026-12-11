@@ -16,6 +16,9 @@ enum class ProgressDisplay { PERCENT, PAGE, BOTH, NONE }
 enum class FontChoice { SERIF, SANS, DYSLEXIC, MONO }
 enum class PageTheme { DARK, LIGHT }
 
+/** App colours. BLACK is for OLED screens. */
+enum class ColorTheme(val label: String) { EMBER("Ember"), OCEAN("Ocean"), FOREST("Forest"), ROSE("Rose"), BLACK("Black") }
+
 /** DOWNLOAD keeps a copy for offline reading. STREAM reads comics and PDFs page by page from the server. */
 enum class ReadMode { DOWNLOAD, STREAM }
 
@@ -43,6 +46,11 @@ data class ReaderPrefs(
     val theme: PageTheme = PageTheme.DARK,
     /** Download books for offline reading, or stream comics and PDFs without keeping them. */
     val mode: ReadMode = ReadMode.DOWNLOAD,
+    /** Tell the Kavita server where you are in comics and PDFs, and pick up where it says you are. */
+    val sync: Boolean = true,
+    val colors: ColorTheme = ColorTheme.EMBER,
+    /** Volume keys turn pages in comics and PDFs (down = next). */
+    val volumeKeys: Boolean = false,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -58,6 +66,9 @@ class SettingsRepository(private val context: Context) {
     private val fontSizeKey = stringPreferencesKey("epub_font_size")
     private val themeKey = stringPreferencesKey("epub_theme")
     private val modeKey = stringPreferencesKey("read_mode")
+    private val colorsKey = stringPreferencesKey("colors")
+    private val volumeKey = androidx.datastore.preferences.core.booleanPreferencesKey("volume_keys")
+    private val syncKey = androidx.datastore.preferences.core.booleanPreferencesKey("sync_progress")
 
     val readerPrefs: Flow<ReaderPrefs> = context.store.data.map { p ->
         ReaderPrefs(
@@ -67,6 +78,9 @@ class SettingsRepository(private val context: Context) {
             fontSize = p[fontSizeKey]?.toFloatOrNull()?.coerceIn(0.8f, 2.0f) ?: 1.0f,
             theme = p[themeKey]?.let { runCatching { PageTheme.valueOf(it) }.getOrNull() } ?: PageTheme.DARK,
             mode = p[modeKey]?.let { runCatching { ReadMode.valueOf(it) }.getOrNull() } ?: ReadMode.DOWNLOAD,
+            sync = p[syncKey] ?: true,
+            colors = p[colorsKey]?.let { runCatching { ColorTheme.valueOf(it) }.getOrNull() } ?: ColorTheme.EMBER,
+            volumeKeys = p[volumeKey] ?: false,
         )
     }
 
@@ -78,6 +92,9 @@ class SettingsRepository(private val context: Context) {
             it[fontSizeKey] = prefs.fontSize.toString()
             it[themeKey] = prefs.theme.name
             it[modeKey] = prefs.mode.name
+            it[syncKey] = prefs.sync
+            it[colorsKey] = prefs.colors.name
+            it[volumeKey] = prefs.volumeKeys
         }
     }
 

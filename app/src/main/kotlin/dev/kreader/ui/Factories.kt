@@ -19,8 +19,8 @@ fun setupFactory() = viewModelFactory {
     initializer { val a = this[APPLICATION_KEY] as KReaderApp; SetupViewModel(a.opds, a.settings) }
 }
 
-fun seriesFactory(seriesId: Long) = viewModelFactory {
-    initializer { (this[APPLICATION_KEY] as KReaderApp).let { SeriesViewModel(it.books, it.settings, seriesId) } }
+fun seriesFactory(seriesId: Long, openBookId: Long = -1L) = viewModelFactory {
+    initializer { (this[APPLICATION_KEY] as KReaderApp).let { SeriesViewModel(it.books, it.settings, seriesId, openBookId) } }
 }
 
 fun readerFactory(bookId: Long) = viewModelFactory {

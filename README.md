@@ -6,19 +6,17 @@ Formats: EPUB (paginated, via Readium), PDF, CBZ and CBR.
 
 ## Screenshots
 
-| Home | Libraries | Settings |
-|---|---|---|
-| ![Home](screenshots/home.png) | ![Libraries](screenshots/libraries.png) | ![Settings](screenshots/settings.png) |
-
-| Comic | Comic menu | EPUB | EPUB menu |
+| Home | Libraries | Series | Settings |
 |---|---|---|---|
-| ![Comic](screenshots/reader-comic.png) | ![Comic menu](screenshots/reader-comic-menu.png) | ![EPUB](screenshots/reader-epub.png) | ![EPUB menu](screenshots/reader-epub-menu.png) |
+| <img src="screenshots/home.png" alt="Home" width="220"> | <img src="screenshots/libraries.png" alt="Libraries" width="220"> | <img src="screenshots/series.png" alt="Series" width="220"> | <img src="screenshots/settings.png" alt="Settings" width="220"> |
+| **More settings** | **Comic** | **Comic menu** | **Manga, right to left** |
+| <img src="screenshots/settings-more.png" alt="More settings" width="220"> | <img src="screenshots/reader-comic.png" alt="Comic" width="220"> | <img src="screenshots/reader-comic-menu.png" alt="Comic menu" width="220"> | <img src="screenshots/reader-manga-rtl.png" alt="Manga, right to left" width="220"> |
+| **EPUB** | **EPUB menu** | **EPUB, light page** |   |
+| <img src="screenshots/reader-epub.png" alt="EPUB" width="220"> | <img src="screenshots/reader-epub-menu.png" alt="EPUB menu" width="220"> | <img src="screenshots/reader-epub-light.png" alt="EPUB, light page" width="220"> |   |
 
-EPUB with the light page switch on, and manga with right to left on (the switch in the menu):
+Five colour themes, picked in Settings: Ember, Ocean, Forest, Rose and Black.
 
-![EPUB light page](screenshots/reader-epub-light.png)
-
-![Manga right to left](screenshots/reader-manga-rtl.png)
+![Colour themes](screenshots/themes.png)
 
 There is one screenshot per screen in `screenshots/`. Retake one with `scripts/shot.sh <name>` when its screen changes.
 
@@ -40,11 +38,19 @@ The OPDS link contains your API key. It is stored only on the device. Never comm
   - show the book title or the file name at the top of the reader
   - show percentage, page number, both, or nothing at the bottom
   - download comics and PDFs for offline reading, or stream them
+  - sync reading progress with Kavita (comics and PDFs)
+  - five colour themes: Ember, Ocean, Forest, Rose and a pure Black for OLED screens
+  - volume keys turn pages in comics and PDFs
   - the EPUB page colours (font and size are in the reader's own menu)
 - **Reading:** tap the left edge for the previous page, the right edge for the next page, and the middle to show the menu. The menu has back, settings, and, for comics, manga and PDF, a "Read right to left" switch for that book.
 - **Manga:** long-press a library or a series and switch on "Read right to left". Everything inside then reads right to left. A switch on a series or a book overrides the library setting. EPUBs follow their own metadata instead.
 - **Downloads:** by default a tap downloads the book and opens it. Tap again while it downloads to cancel. Long-press a downloaded book to remove it from the device.
 - **Streaming:** in Settings, "Comics and PDFs" can be set to stream. The book then opens at once and the app fetches one page at a time from your server, so a 600 MB PDF costs no storage and no wait. You need a connection to read it. Long-press a book to download it anyway. EPUBs are always downloaded.
+- **Series page:** cover, author, how many volumes you have read and a Continue button that opens the right one.
+- **Next volume:** on the last page of a book, a Next button opens the following volume in the series. The reader menu has it too.
+- **Sync:** with sync on, page turns in comics and PDFs are sent to Kavita, and a newer place from another device is picked up when you open the series. EPUBs are not synced, because their position is a Kavita-specific anchor.
+- **Mark as read:** long-press a comic or PDF for Mark as read or unread.
+- **Brightness:** a slider in the reader menu dims the screen for that book only.
 - **Offline:** downloaded books and covers you have already seen keep working with no connection. The home screen shows a note that it can't reach the server.
 
 ## Building

@@ -8,6 +8,9 @@ data class OpdsLink(
     val title: String?,
     /** OPDS-PSE `count`: page count. */
     val pageCount: Int?,
+    /** OPDS-PSE `lastRead`: the page the server has you on, and when (UTC, no zone suffix). */
+    val lastRead: Int? = null,
+    val lastReadDate: String? = null,
 )
 
 data class OpdsEntry(
