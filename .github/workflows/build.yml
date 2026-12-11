@@ -24,7 +24,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       # AGP downloads the compile SDK on every fresh runner; keep it between runs.
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             /usr/local/lib/android/sdk/platforms/android-37.2
