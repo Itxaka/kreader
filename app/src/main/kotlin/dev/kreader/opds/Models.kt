@@ -22,4 +22,6 @@ data class Book(
     val coverUrl: String?,
     val downloadUrl: String,
     val pageCount: Int?,
+    /** OPDS-PSE page URL with a `{pageNumber}` placeholder (0-based), or null when the server offers none. */
+    val streamUrl: String? = null,
 )

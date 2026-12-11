@@ -7,6 +7,8 @@ import java.net.URLDecoder
 object OpdsMapper {
     private const val REL_IMAGE = "http://opds-spec.org/image"
     private const val REL_THUMB = "http://opds-spec.org/image/thumbnail"
+    private const val REL_STREAM = "http://vaemendis.net/opds-pse/stream"
+    private const val PAGE_TOKEN = "KRPAGETOKEN"
     private const val REL_SUBSECTION = "subsection"
     private const val REL_ACQUISITION_PREFIX = "http://opds-spec.org/acquisition"
 
@@ -62,7 +64,14 @@ object OpdsMapper {
             coverUrl = cover(e, base),
             downloadUrl = resolve(base, acq.href) ?: return null,
             pageCount = acq.pageCount,
+            streamUrl = streamUrl(e, base),
         )
+    }
+
+    /** The page-by-page stream link, kept with its `{pageNumber}` placeholder intact. */
+    private fun streamUrl(e: OpdsEntry, base: HttpUrl): String? {
+        val link = e.links.firstOrNull { it.rel == REL_STREAM } ?: return null
+        return resolve(base, link.href.replace("{pageNumber}", PAGE_TOKEN))?.replace(PAGE_TOKEN, "{pageNumber}")
     }
 
     /** File extension first, mime type second. */

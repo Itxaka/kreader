@@ -20,7 +20,7 @@ fun setupFactory() = viewModelFactory {
 }
 
 fun seriesFactory(seriesId: Long) = viewModelFactory {
-    initializer { SeriesViewModel((this[APPLICATION_KEY] as KReaderApp).books, seriesId) }
+    initializer { (this[APPLICATION_KEY] as KReaderApp).let { SeriesViewModel(it.books, it.settings, seriesId) } }
 }
 
 fun readerFactory(bookId: Long) = viewModelFactory {

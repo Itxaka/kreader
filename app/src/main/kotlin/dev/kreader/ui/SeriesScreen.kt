@@ -25,6 +25,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.kreader.data.BookEntity
 import dev.kreader.data.BookRepository
+import dev.kreader.data.ReadMode
+import dev.kreader.data.SettingsRepository
+import kotlinx.coroutines.flow.map
 import dev.kreader.opds.OpdsError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -42,7 +45,9 @@ sealed interface SeriesEvent {
     data class Message(val text: String) : SeriesEvent
 }
 
-class SeriesViewModel(private val repo: BookRepository, private val seriesId: Long) : ViewModel() {
+class SeriesViewModel(private val repo: BookRepository, settings: SettingsRepository, private val seriesId: Long) : ViewModel() {
+    val mode = settings.readerPrefs.map { it.mode }.stateIn(viewModelScope, SharingStarted.Eagerly, ReadMode.DOWNLOAD)
+
     val books = repo.books(seriesId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val downloading = repo.downloader.progress
 
@@ -76,11 +81,24 @@ class SeriesViewModel(private val repo: BookRepository, private val seriesId: Lo
             _events.trySend(SeriesEvent.Message("Not downloaded"))
             return
         }
+        // Stream mode: comics and PDFs open straight from the server. EPUBs are small and always downloaded.
+        if (mode.value == ReadMode.STREAM && canStream(book)) {
+            _events.trySend(SeriesEvent.Open(book.id, replace))
+            return
+        }
+        download(book, open = true, replace = replace)
+    }
+
+    fun canStream(book: BookEntity) = book.format != "EPUB" && book.streamUrl != null && (book.pageCount ?: 0) > 0
+
+    /** Keeps a copy on the device. Also the long-press "download for offline" in stream mode. */
+    fun download(book: BookEntity, open: Boolean = false, replace: Boolean = false) {
+        if (jobs[book.id]?.isActive == true) return
         jobs[book.id] = viewModelScope.launch {
             try {
                 val file = repo.downloader.download(book)
                 repo.markDownloaded(book, file)
-                _events.trySend(SeriesEvent.Open(book.id, replace))
+                if (open) _events.trySend(SeriesEvent.Open(book.id, replace))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -131,16 +149,19 @@ fun SeriesScreen(
                                 title = b.title,
                                 coverUrl = b.coverUrl,
                                 onClick = { vm.tap(b) },
-                                onLongClick = if (isDownloaded) ({ menuFor = b.id }) else null,
+                                onLongClick = if (isDownloaded || vm.canStream(b)) ({ menuFor = b.id }) else null,
                                 dimmed = offline && !isDownloaded,
                                 downloaded = isDownloaded,
                                 readProgress = b.progress,
                                 downloading = progress[b.id],
                             )
                             DropdownMenu(expanded = menuFor == b.id, onDismissRequest = { menuFor = null }) {
-                                DropdownMenuItem(
+                                if (isDownloaded) DropdownMenuItem(
                                     text = { Text("Remove download") },
                                     onClick = { menuFor = null; vm.removeDownload(b) },
+                                ) else DropdownMenuItem(
+                                    text = { Text("Download for offline") },
+                                    onClick = { menuFor = null; vm.download(b) },
                                 )
                             }
                         }

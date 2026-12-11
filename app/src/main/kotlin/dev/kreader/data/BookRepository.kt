@@ -53,6 +53,6 @@ class BookRepository(
 
     private fun Book.toEntity(index: Int) = BookEntity(
         id = id, seriesId = seriesId ?: 0, sortIndex = index, title = title, fileName = fileName,
-        format = format.name, coverUrl = coverUrl, downloadUrl = downloadUrl, pageCount = pageCount,
+        format = format.name, coverUrl = coverUrl, downloadUrl = downloadUrl, pageCount = pageCount, streamUrl = streamUrl,
     )
 }

@@ -95,4 +95,12 @@ class OpdsParserTest {
         assertEquals(listOf("1", "2"), f.entries.map { it.id })
         assertEquals("One", f.entries[0].author)
     }
+
+    @Test fun `books carry the page stream link with its placeholder`() {
+        val books = OpdsMapper.books(feed("series_multi_cbr"), base, 70)
+        val url = books.first().streamUrl!!
+        assertTrue(url.contains("pageNumber={pageNumber}"))
+        assertTrue(url.contains("chapterId=935"))
+        assertTrue(url.startsWith("http://libros.lan/api/opds/KEY/image?"))
+    }
 }
