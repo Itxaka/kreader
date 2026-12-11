@@ -116,4 +116,13 @@ class OpdsParserTest {
         assertEquals(listOf(2L, 70L, 255L, 935L), listOf(ids.library, ids.series, ids.volume, ids.chapter))
         assertNull(dev.kreader.data.KavitaSync.Ids.of("http://x/other", 1))
     }
+
+    @Test fun `server place reads the page and the save time`() {
+        val p = dev.kreader.data.KavitaSync.ServerPlace.parse("""{"volumeId":1,"chapterId":2,"pageNum":4,"seriesId":3,"libraryId":4,"bookScrollId":"//body/h1[1]","lastModifiedUtc":"2026-12-10T11:51:52.3337238"}""")!!
+        assertEquals(4, p.page)
+        assertEquals(1796903512333L, p.at)
+        // never read: Kavita answers page 0 with the year 1
+        assertEquals(0, dev.kreader.data.KavitaSync.ServerPlace.parse("""{"pageNum":0,"lastModifiedUtc":"0001-01-01T00:00:00"}""")!!.page)
+        assertNull(dev.kreader.data.KavitaSync.ServerPlace.parse("not json"))
+    }
 }

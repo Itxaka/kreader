@@ -80,4 +80,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kxml2)
     testImplementation(libs.xmlpull)
+    // android.jar only has stubs of org.json; the real one lets unit tests parse server JSON
+    testImplementation(libs.org.json)
 }

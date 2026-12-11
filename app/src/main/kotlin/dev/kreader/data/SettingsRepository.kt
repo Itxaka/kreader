@@ -46,7 +46,7 @@ data class ReaderPrefs(
     val theme: PageTheme = PageTheme.DARK,
     /** Download books for offline reading, or stream comics and PDFs without keeping them. */
     val mode: ReadMode = ReadMode.DOWNLOAD,
-    /** Tell the Kavita server where you are in comics and PDFs, and pick up where it says you are. */
+    /** Tell the Kavita server where you are in comics, PDFs and EPUBs, and pick up where it says you are. */
     val sync: Boolean = true,
     val colors: ColorTheme = ColorTheme.EMBER,
     /** Volume keys turn pages in comics and PDFs (down = next). */

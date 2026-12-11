@@ -87,7 +87,7 @@ fun SettingsScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("Sync progress with Kavita", style = MaterialTheme.typography.bodyLarge)
-                    Text("Comics and PDFs. Your place follows you between apps and devices.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Your place follows you between apps and devices. EPUBs sync by chapter, not by line.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 androidx.compose.material3.Switch(checked = prefs.sync, onCheckedChange = null)
             }
