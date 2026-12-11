@@ -72,6 +72,16 @@ fun SettingsScreen(
                 "Streaming loads one page at a time, so a huge PDF opens at once and uses no storage. It needs a connection. Long-press a book to download it anyway. EPUBs are always downloaded.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(selected = prefs.sync, role = Role.Switch, onClick = { onPrefs(prefs.copy(sync = !prefs.sync)) }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Sync progress with Kavita", style = MaterialTheme.typography.bodyLarge)
+                    Text("Comics and PDFs. Your place follows you between apps and devices.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(checked = prefs.sync, onCheckedChange = null)
+            }
             Choice(
                 "Book page (EPUB)",
                 listOf(PageTheme.DARK to "Dark", PageTheme.LIGHT to "Light (dark text on white)"),

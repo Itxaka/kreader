@@ -107,6 +107,10 @@ class SeriesViewModel(private val repo: BookRepository, settings: SettingsReposi
         }
     }
 
+    fun markRead(book: BookEntity, read: Boolean) {
+        viewModelScope.launch { repo.markRead(book, read) }
+    }
+
     fun removeDownload(book: BookEntity) {
         viewModelScope.launch { repo.removeDownload(book) }
     }
@@ -149,17 +153,23 @@ fun SeriesScreen(
                                 title = b.title,
                                 coverUrl = b.coverUrl,
                                 onClick = { vm.tap(b) },
-                                onLongClick = if (isDownloaded || vm.canStream(b)) ({ menuFor = b.id }) else null,
+                                onLongClick = { menuFor = b.id },
                                 dimmed = offline && !isDownloaded,
                                 downloaded = isDownloaded,
                                 readProgress = b.progress,
                                 downloading = progress[b.id],
                             )
                             DropdownMenu(expanded = menuFor == b.id, onDismissRequest = { menuFor = null }) {
+                                if (b.format != "EPUB") {
+                                    DropdownMenuItem(
+                                        text = { Text(if (b.progress >= 0.98f) "Mark as unread" else "Mark as read") },
+                                        onClick = { menuFor = null; vm.markRead(b, b.progress < 0.98f) },
+                                    )
+                                }
                                 if (isDownloaded) DropdownMenuItem(
                                     text = { Text("Remove download") },
                                     onClick = { menuFor = null; vm.removeDownload(b) },
-                                ) else DropdownMenuItem(
+                                ) else if (vm.canStream(b) || b.format == "EPUB") DropdownMenuItem(
                                     text = { Text("Download for offline") },
                                     onClick = { menuFor = null; vm.download(b) },
                                 )

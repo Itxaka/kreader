@@ -11,6 +11,7 @@ class BookRepository(
     private val books: BookDao,
     private val catalog: CatalogDao,
     val downloader: Downloader,
+    private val sync: KavitaSync,
 ) {
     val inProgress = books.inProgress()
     fun books(seriesId: Long) = books.books(seriesId)
@@ -23,7 +24,8 @@ class BookRepository(
         val series = catalog.seriesById(seriesId) ?: return
         val url = series.feedUrl.toHttpUrl()
         val feed = OpdsMapper.books(opds.fetch(url), url, seriesId)
-        books.upsertFeed(seriesId, feed.mapIndexed { i, b -> b.toEntity(i) })
+        val pull = sync.enabled()
+        books.upsertFeed(seriesId, feed.mapIndexed { i, b -> b.toEntity(i, withServerProgress = pull) })
     }
 
     suspend fun markDownloaded(book: BookEntity, file: File) = books.setLocalPath(book.id, file.path)
@@ -37,6 +39,21 @@ class BookRepository(
         val now = System.currentTimeMillis()
         books.setProgress(book.id, progress, position, now)
         catalog.markOpened(book.seriesId, now)
+        position.toIntOrNull()?.let { pushPage(book, it) }
+    }
+
+    private suspend fun pushPage(book: BookEntity, page: Int) {
+        val library = catalog.seriesById(book.seriesId)?.libraryId ?: return
+        sync.push(book, library, page)
+    }
+
+    /** Marks a comic or PDF as finished or untouched, here and on the server. */
+    suspend fun markRead(book: BookEntity, read: Boolean) {
+        val pages = book.pageCount?.takeIf { it > 0 }
+        val now = System.currentTimeMillis()
+        if (read) books.setProgress(book.id, 1f, pages?.minus(1)?.toString(), now) else books.setProgress(book.id, 0f, null, now)
+        // Kavita counts a book as read when the page reaches the page count.
+        pushPage(book, if (read) pages ?: return else 0)
     }
 
     suspend fun touch(book: BookEntity) {
@@ -51,8 +68,12 @@ class BookRepository(
         books.clear()
     }
 
-    private fun Book.toEntity(index: Int) = BookEntity(
+    /** With [withServerProgress], where the server says you stopped rides along as progress and time, for [BookDao.upsertFeed] to compare. */
+    private fun Book.toEntity(index: Int, withServerProgress: Boolean) = BookEntity(
         id = id, seriesId = seriesId ?: 0, sortIndex = index, title = title, fileName = fileName,
         format = format.name, coverUrl = coverUrl, downloadUrl = downloadUrl, pageCount = pageCount, streamUrl = streamUrl,
+        progress = if (withServerProgress && serverPage != null && pageCount != null && pageCount > 0) ((serverPage + 1f) / pageCount).coerceAtMost(1f) else 0f,
+        position = if (withServerProgress && serverPage != null) serverPage.toString() else null,
+        lastOpenedAt = if (withServerProgress) serverReadAt else null,
     )
 }

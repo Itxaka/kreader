@@ -89,6 +89,8 @@ object OpdsParser {
             href = p.getAttributeValue(null, "href") ?: "",
             title = p.getAttributeValue(null, "title"),
             pageCount = p.getAttributeValue(PSE, "count")?.toIntOrNull(),
+            lastRead = p.getAttributeValue(PSE, "lastRead")?.toIntOrNull(),
+            lastReadDate = p.getAttributeValue(PSE, "lastReadDate"),
         )
         skip(p)
         return link

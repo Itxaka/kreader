@@ -91,9 +91,14 @@ interface BookDao {
     suspend fun upsertFeed(seriesId: Long, items: List<BookEntity>) {
         for (n in items) {
             val old = book(n.id)
+            // The server's place wins only when it is newer than ours and on a different page.
+            val serverNewer = old != null && n.lastOpenedAt != null && n.lastOpenedAt > (old.lastOpenedAt ?: 0L) && n.position != old.position
             insert(
-                if (old == null) n
-                else n.copy(localPath = old.localPath, progress = old.progress, position = old.position, lastOpenedAt = old.lastOpenedAt),
+                when {
+                    old == null -> n
+                    serverNewer -> n.copy(localPath = old.localPath)
+                    else -> n.copy(localPath = old.localPath, progress = old.progress, position = old.position, lastOpenedAt = old.lastOpenedAt)
+                },
             )
         }
         deleteStale(seriesId, items.map { it.id }.ifEmpty { listOf(-1L) })

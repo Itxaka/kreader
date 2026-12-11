@@ -103,4 +103,17 @@ class OpdsParserTest {
         assertTrue(url.contains("chapterId=935"))
         assertTrue(url.startsWith("http://libros.lan/api/opds/KEY/image?"))
     }
+
+    @Test fun `server reading position comes from the stream link`() {
+        val books = OpdsMapper.books(feed("series_multi_cbr"), base, 70)
+        assertEquals(15, books[0].serverPage)
+        assertEquals(1784838187000L, books[0].serverReadAt)
+        assertNull(books[1].serverPage)
+    }
+
+    @Test fun `server ids come from the download link`() {
+        val ids = dev.kreader.data.KavitaSync.Ids.of("http://x/api/opds/K/series/70/volume/255/chapter/935/download/a.cbr", 2)!!
+        assertEquals(listOf(2L, 70L, 255L, 935L), listOf(ids.library, ids.series, ids.volume, ids.chapter))
+        assertNull(dev.kreader.data.KavitaSync.Ids.of("http://x/other", 1))
+    }
 }

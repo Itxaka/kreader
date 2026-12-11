@@ -55,6 +55,7 @@ object OpdsMapper {
         val id = e.id.toLongOrNull() ?: return null
         val fileName = decode(acq.title ?: acq.href.substringAfterLast('/'))
         val format = formatOf(fileName, acq.type) ?: return null
+        val stream = e.links.firstOrNull { it.rel == REL_STREAM }
         return Book(
             id = id,
             seriesId = seriesId,
@@ -65,6 +66,8 @@ object OpdsMapper {
             downloadUrl = resolve(base, acq.href) ?: return null,
             pageCount = acq.pageCount,
             streamUrl = streamUrl(e, base),
+            serverPage = stream?.lastRead?.takeIf { it > 0 },
+            serverReadAt = stream?.lastReadDate?.let(::parseUtc),
         )
     }
 
@@ -73,6 +76,11 @@ object OpdsMapper {
         val link = e.links.firstOrNull { it.rel == REL_STREAM } ?: return null
         return resolve(base, link.href.replace("{pageNumber}", PAGE_TOKEN))?.replace(PAGE_TOKEN, "{pageNumber}")
     }
+
+    /** "2026-07-23T20:23:07" or with fractions, no zone: the server means UTC. */
+    internal fun parseUtc(s: String): Long? = runCatching {
+        java.time.LocalDateTime.parse(s.trim().removeSuffix("Z")).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+    }.getOrNull()
 
     /** File extension first, mime type second. */
     fun formatOf(fileName: String, mime: String?): BookFormat? {
