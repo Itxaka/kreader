@@ -41,6 +41,12 @@ class BookRepository(
         books.setLocalPath(book.id, null)
     }
 
+    /** The server's place in this book, for the EPUB reader to compare with its own. */
+    suspend fun serverPlace(book: BookEntity): KavitaSync.ServerPlace? = sync.pull(book)
+
+    /** Sends the index of the EPUB chapter file you are in. */
+    suspend fun pushChapter(book: BookEntity, spineIndex: Int) = pushPage(book, spineIndex)
+
     suspend fun removeAllDownloads() {
         books.downloaded().forEach { removeDownload(it) }
     }

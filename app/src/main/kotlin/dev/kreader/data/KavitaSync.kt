@@ -1,6 +1,6 @@
 package dev.kreader.data
 
-import dev.kreader.opds.BookFormat
+import dev.kreader.opds.OpdsMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,8 +22,10 @@ import org.json.JSONObject
  *
  * Kavita gives a login token to third-party apps for the API key already inside the OPDS link
  * (`/api/Plugin/authenticate`), and takes reading progress at `/api/Reader/progress`.
- * Only comics and PDFs sync: an EPUB position is a server-specific chapter and scroll anchor
- * that this app cannot reproduce, and a wrong one would move the place in Kavita's own reader.
+ * Comics and PDFs sync by page. An EPUB syncs by chapter file: Kavita's page number is the index
+ * into the book's spine, which this app has too. Kavita also keeps a scroll anchor inside that file
+ * (an XPath into its own rendering) that cannot be reproduced here, so a place from the server opens
+ * at the top of its chapter file, and we never send an anchor of our own.
  * Failures are silent. Progress is always saved on the device first.
  */
 class KavitaSync(
@@ -36,9 +38,8 @@ class KavitaSync(
 
     suspend fun enabled() = settings.readerPrefs.first().sync
 
-    /** Schedules a push for [page] (0-based); a newer page for the same book replaces a waiting one. */
+    /** Schedules a push for [page] (0-based; for an EPUB the index of the chapter file); a newer page for the same book replaces a waiting one. */
     fun push(book: BookEntity, libraryId: Long, page: Int) {
-        if (book.format == BookFormat.EPUB.name) return
         val ids = Ids.of(book.downloadUrl, libraryId) ?: return
         synchronized(pending) {
             pending[book.id]?.cancel()
@@ -49,20 +50,41 @@ class KavitaSync(
         }
     }
 
+    /** Where the server says you are in [book], or null when sync is off, the server is unreachable or it has no answer within [PULL_TIMEOUT_MS]. */
+    suspend fun pull(book: BookEntity): ServerPlace? {
+        if (!enabled()) return null
+        val ids = Ids.of(book.downloadUrl, 0L) ?: return null
+        return runCatching {
+            kotlinx.coroutines.withTimeout(PULL_TIMEOUT_MS) {
+                withContext(Dispatchers.IO) {
+                    val root = settings.serverUrl.first()?.toHttpUrlOrNull() ?: return@withContext null
+                    val url = api(root, "Reader/get-progress").newBuilder().addQueryParameter("chapterId", ids.chapter.toString()).build()
+                    authed(root) { it.url(url).get() }?.let { ServerPlace.parse(it) }
+                }
+            }
+        }.getOrNull()
+    }
+
     private suspend fun send(ids: Ids, page: Int) = withContext(Dispatchers.IO) {
         val root = settings.serverUrl.first()?.toHttpUrlOrNull() ?: return@withContext
         val body = JSONObject()
             .put("libraryId", ids.library).put("seriesId", ids.series)
             .put("volumeId", ids.volume).put("chapterId", ids.chapter).put("pageNum", page)
             .toString().toRequestBody("application/json".toMediaType())
+        authed(root) { it.url(api(root, "Reader/progress")).post(body) }
+    }
+
+    /** Runs a request with the login token, logging in again and retrying once when it has expired. Returns the body, or null on any failure. */
+    private fun authed(root: HttpUrl, build: (Request.Builder) -> Request.Builder): String? {
         for (attempt in 0..1) {
-            val t = token ?: login(root) ?: return@withContext
-            val req = Request.Builder().url(api(root, "Reader/progress")).header("Authorization", "Bearer $t").post(body).build()
+            val t = token ?: login(root) ?: return null
+            val req = build(Request.Builder()).header("Authorization", "Bearer $t").build()
             http.newCall(req).execute().use { resp ->
-                if (resp.code != 401) return@withContext
+                if (resp.code != 401) return if (resp.isSuccessful) resp.body?.string().orEmpty() else null
                 token = null // expired: log in again and retry once
             }
         }
+        return null
     }
 
     private fun login(root: HttpUrl): String? {
@@ -87,6 +109,16 @@ class KavitaSync(
         return b.query(null).build()
     }
 
+    /** Where the server has you in a book: [page] is 0-based, [at] is when it was saved (epoch millis, null if unknown). */
+    data class ServerPlace(val page: Int, val at: Long?) {
+        companion object {
+            fun parse(json: String): ServerPlace? = runCatching {
+                val o = JSONObject(json)
+                ServerPlace(o.getInt("pageNum"), o.optString("lastModifiedUtc").takeIf { it.isNotBlank() }?.let(OpdsMapper::parseUtc))
+            }.getOrNull()
+        }
+    }
+
     /** The server's ids for a book, read from its download link `.../series/S/volume/V/chapter/C/...`. */
     data class Ids(val library: Long, val series: Long, val volume: Long, val chapter: Long) {
         companion object {
@@ -101,5 +133,6 @@ class KavitaSync(
 
     private companion object {
         const val DEBOUNCE_MS = 2500L
+        const val PULL_TIMEOUT_MS = 3000L
     }
 }

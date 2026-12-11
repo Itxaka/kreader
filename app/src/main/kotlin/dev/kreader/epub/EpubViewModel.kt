@@ -65,20 +65,35 @@ class EpubViewModel(private val app: KReaderApp, private val bookId: Long) : Vie
             } else try {
                 val publication = app.publications.open(file)
                 val saved = book.position?.let { runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull() }
+                // Another app or device may be further on. Kavita's page is the chapter file, so its place opens at the top of that file.
+                val order = publication.readingOrder
+                val server = repo.serverPlace(book)
+                val savedSpine = saved?.let { l -> order.indexOfFirst { it.url() == l.href } } ?: -1
+                val adopt = server?.takeIf { it.at != null && it.at > (book.lastOpenedAt ?: 0L) && it.page in order.indices && it.page != savedSpine }
+                val start = adopt?.let { publication.locatorFromLink(order[it.page]) } ?: saved
+                lastPushed = server?.page
                 repo.touch(book)
-                EpubState.Ready(book, publication, EpubNavigatorFactory(publication), saved, publication.positions().size, repo.nextBook(book))
+                EpubState.Ready(book, publication, EpubNavigatorFactory(publication), start, publication.positions().size, repo.nextBook(book))
             } catch (e: Exception) {
                 EpubState.Error("Can't open this book.")
             }
         }
     }
 
+    /** The chapter file the server last had, or we last sent. Pushes happen only when this changes, so a scroll anchor set elsewhere is not wiped by every page turn. */
+    private var lastPushed: Int? = null
+
     /** Called by the navigator on every page turn. */
     fun onLocator(locator: Locator) {
         _locator.value = locator
         val ready = _state.value as? EpubState.Ready ?: return
+        val spine = ready.publication.readingOrder.indexOfFirst { it.url() == locator.href }
         viewModelScope.launch {
             repo.savePosition(ready.book, locator.toJSON().toString(), (locator.locations.totalProgression ?: 0.0).toFloat())
+            if (spine >= 0 && spine != lastPushed) {
+                lastPushed = spine
+                repo.pushChapter(ready.book, spine)
+            }
         }
     }
 

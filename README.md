@@ -40,7 +40,7 @@ The OPDS link contains your API key. It is stored only on the device. Never comm
   - show the book title or the file name at the top of the reader
   - show percentage, page number, both, or nothing at the bottom
   - download comics and PDFs for offline reading, or stream them
-  - sync reading progress with Kavita (comics and PDFs)
+  - sync reading progress with Kavita (comics, PDFs and EPUBs)
   - five colour themes: Ember, Ocean, Forest, Rose and a pure Black for OLED screens
   - volume keys turn pages in comics and PDFs
   - two pages side by side in landscape (on by default)
@@ -55,7 +55,7 @@ The OPDS link contains your API key. It is stored only on the device. Never comm
 - **Streaming:** in Settings, "Comics and PDFs" can be set to stream. The book then opens at once and the app fetches one page at a time from your server, so a 600 MB PDF costs no storage and no wait. You need a connection to read it. Long-press a book to download it anyway. EPUBs are always downloaded.
 - **Series page:** cover, author, how many volumes you have read and a Continue button that opens the right one.
 - **Next volume:** on the last page of a book, a Next button opens the following volume in the series. The reader menu has it too.
-- **Sync:** with sync on, page turns in comics and PDFs are sent to Kavita, and a newer place from another device is picked up when you open the series. EPUBs are not synced, because their position is a Kavita-specific anchor.
+- **Sync:** with sync on, page turns in comics and PDFs are sent to Kavita, and a newer place from another device is picked up when you open the series. EPUBs sync by chapter file: Kavita counts pages as the book's chapter files, so you land at the top of the right one, not on the exact line. A place set in Kavita's own reader opens at the top of its chapter file here, and this app never overwrites Kavita's scroll position within a chapter unless you move to another chapter.
 - **Mark as read:** long-press a comic or PDF for Mark as read or unread.
 - **Brightness:** a slider in the reader menu dims the screen for that book only.
 - **Offline:** downloaded books and covers you have already seen keep working with no connection. The home screen shows a note that it can't reach the server.
