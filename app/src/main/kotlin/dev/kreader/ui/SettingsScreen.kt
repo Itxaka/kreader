@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.kreader.data.HomeView
 import dev.kreader.data.PageTheme
 import dev.kreader.data.ProgressDisplay
+import dev.kreader.data.ReadMode
 import dev.kreader.data.ReaderPrefs
 import dev.kreader.data.TopLabel
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -62,6 +63,15 @@ fun SettingsScreen(
                 ),
                 prefs.progress,
             ) { onPrefs(prefs.copy(progress = it)) }
+            Choice(
+                "Comics and PDFs",
+                listOf(ReadMode.DOWNLOAD to "Download for offline reading", ReadMode.STREAM to "Stream, keep nothing on the device"),
+                prefs.mode,
+            ) { onPrefs(prefs.copy(mode = it)) }
+            Text(
+                "Streaming loads one page at a time, so a huge PDF opens at once and uses no storage. It needs a connection. Long-press a book to download it anyway. EPUBs are always downloaded.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Choice(
                 "Book page (EPUB)",
                 listOf(PageTheme.DARK to "Dark", PageTheme.LIGHT to "Light (dark text on white)"),

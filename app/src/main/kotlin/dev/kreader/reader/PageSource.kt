@@ -13,6 +13,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.zhanghai.android.libarchive.Archive
 import me.zhanghai.android.libarchive.ArchiveEntry
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.ByteArrayInputStream
+import java.util.concurrent.TimeUnit
 import java.io.Closeable
 import java.io.File
 import java.io.InputStream
@@ -76,6 +80,26 @@ class ZipPageSource(file: File) : BasePageSource() {
 class FilesPageSource(private val files: List<File>) : BasePageSource() {
     override val count get() = files.size
     override fun render(index: Int, maxWidth: Int): Bitmap? = decode({ files[index].inputStream() }, maxWidth)
+    override fun close() {}
+}
+
+/**
+ * Pages fetched one by one from the server (OPDS-PSE), nothing stored but a small in-memory cache.
+ * The server renders PDF pages itself, so a 600 MB PDF costs about a megabyte per page read.
+ */
+class StreamPageSource(http: OkHttpClient, private val template: String, override val count: Int) : BasePageSource() {
+    // The server can take a while to render the first page of a big PDF.
+    private val client = http.newBuilder().readTimeout(120, TimeUnit.SECONDS).build()
+
+    override fun render(index: Int, maxWidth: Int): Bitmap? {
+        val request = Request.Builder().url(template.replace("{pageNumber}", index.toString())).build()
+        val bytes = client.newCall(request).execute().use { resp ->
+            if (!resp.isSuccessful) return null
+            resp.body?.bytes() ?: return null
+        }
+        return decode({ ByteArrayInputStream(bytes) }, maxWidth)
+    }
+
     override fun close() {}
 }
 

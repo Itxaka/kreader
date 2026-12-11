@@ -16,6 +16,9 @@ enum class ProgressDisplay { PERCENT, PAGE, BOTH, NONE }
 enum class FontChoice { SERIF, SANS, DYSLEXIC, MONO }
 enum class PageTheme { DARK, LIGHT }
 
+/** DOWNLOAD keeps a copy for offline reading. STREAM reads comics and PDFs page by page from the server. */
+enum class ReadMode { DOWNLOAD, STREAM }
+
 /**
  * Which things read right to left. Libraries are plain on/off. Series and books can also be forced
  * off, so a book can go against its series and a series against its library.
@@ -38,6 +41,8 @@ data class ReaderPrefs(
     val fontSize: Float = 1.0f,
     /** EPUB page colours: light text on dark (default) or dark text on white. */
     val theme: PageTheme = PageTheme.DARK,
+    /** Download books for offline reading, or stream comics and PDFs without keeping them. */
+    val mode: ReadMode = ReadMode.DOWNLOAD,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -52,6 +57,7 @@ class SettingsRepository(private val context: Context) {
     private val fontKey = stringPreferencesKey("epub_font")
     private val fontSizeKey = stringPreferencesKey("epub_font_size")
     private val themeKey = stringPreferencesKey("epub_theme")
+    private val modeKey = stringPreferencesKey("read_mode")
 
     val readerPrefs: Flow<ReaderPrefs> = context.store.data.map { p ->
         ReaderPrefs(
@@ -60,6 +66,7 @@ class SettingsRepository(private val context: Context) {
             font = p[fontKey]?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() } ?: FontChoice.SERIF,
             fontSize = p[fontSizeKey]?.toFloatOrNull()?.coerceIn(0.8f, 2.0f) ?: 1.0f,
             theme = p[themeKey]?.let { runCatching { PageTheme.valueOf(it) }.getOrNull() } ?: PageTheme.DARK,
+            mode = p[modeKey]?.let { runCatching { ReadMode.valueOf(it) }.getOrNull() } ?: ReadMode.DOWNLOAD,
         )
     }
 
@@ -70,6 +77,7 @@ class SettingsRepository(private val context: Context) {
             it[fontKey] = prefs.font.name
             it[fontSizeKey] = prefs.fontSize.toString()
             it[themeKey] = prefs.theme.name
+            it[modeKey] = prefs.mode.name
         }
     }
 

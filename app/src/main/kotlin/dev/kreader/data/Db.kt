@@ -42,6 +42,7 @@ data class BookEntity(
     val coverUrl: String?,
     val downloadUrl: String,
     val pageCount: Int?,
+    val streamUrl: String? = null,
     val localPath: String? = null,
     /** 0..1 */
     val progress: Float = 0f,
@@ -154,12 +155,19 @@ interface CatalogDao {
 
 data class OpenedAt(val id: Long, val lastOpenedAt: Long?)
 
-@Database(entities = [LibraryEntity::class, SeriesEntity::class, BookEntity::class], version = 2, exportSchema = false)
+/** Adds the stream link without touching downloads or reading progress. */
+val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE book ADD COLUMN streamUrl TEXT")
+    }
+}
+
+@Database(entities = [LibraryEntity::class, SeriesEntity::class, BookEntity::class], version = 3, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun catalog(): CatalogDao
     abstract fun books(): BookDao
 
     companion object {
-        fun create(context: Context): AppDb = Room.databaseBuilder(context, AppDb::class.java, "kreader.db").fallbackToDestructiveMigration().build()
+        fun create(context: Context): AppDb = Room.databaseBuilder(context, AppDb::class.java, "kreader.db").addMigrations(MIGRATION_2_3).fallbackToDestructiveMigration().build()
     }
 }

@@ -38,11 +38,12 @@ class ReaderViewModel(private val app: KReaderApp, bookId: Long) : ViewModel() {
     init {
         viewModelScope.launch {
             val book = repo.book(bookId)
-            val file = book?.localPath?.let(::File)
-            _state.value = if (book == null || file == null || !file.exists()) {
+            val file = book?.localPath?.let(::File)?.takeIf { it.exists() }
+            val streamUrl = book?.streamUrl?.takeIf { file == null && (book.pageCount ?: 0) > 0 }
+            _state.value = if (book == null || (file == null && streamUrl == null)) {
                 ReaderState.Error("This book isn't on the device.")
             } else try {
-                val source = openPages(app, book, file)
+                val source = if (file != null) openPages(app, book, file) else StreamPageSource(app.http, streamUrl!!, book.pageCount!!)
                 if (source.count == 0) {
                     source.close()
                     ReaderState.Error("This file has no pages.")

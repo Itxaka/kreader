@@ -39,10 +39,12 @@ The OPDS link contains your API key. It is stored only on the device. Never comm
   - start on all books or on the libraries list
   - show the book title or the file name at the top of the reader
   - show percentage, page number, both, or nothing at the bottom
-  - font and text size for EPUBs
+  - download comics and PDFs for offline reading, or stream them
+  - the EPUB page colours (font and size are in the reader's own menu)
 - **Reading:** tap the left edge for the previous page, the right edge for the next page, and the middle to show the menu. The menu has back, settings, and, for comics, manga and PDF, a "Read right to left" switch for that book.
 - **Manga:** long-press a library or a series and switch on "Read right to left". Everything inside then reads right to left. A switch on a series or a book overrides the library setting. EPUBs follow their own metadata instead.
-- **Downloads:** tap a book to download it. Tap it again while it downloads to cancel. Long-press a downloaded book to remove it from the device.
+- **Downloads:** by default a tap downloads the book and opens it. Tap again while it downloads to cancel. Long-press a downloaded book to remove it from the device.
+- **Streaming:** in Settings, "Comics and PDFs" can be set to stream. The book then opens at once and the app fetches one page at a time from your server, so a 600 MB PDF costs no storage and no wait. You need a connection to read it. Long-press a book to download it anyway. EPUBs are always downloaded.
 - **Offline:** downloaded books and covers you have already seen keep working with no connection. The home screen shows a note that it can't reach the server.
 
 ## Building
