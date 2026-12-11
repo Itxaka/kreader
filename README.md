@@ -6,13 +6,25 @@ Formats: EPUB (paginated, via Readium), PDF, CBZ and CBR.
 
 ## Screenshots
 
-| Home | Libraries | Settings |
+| Home | Libraries | Series |
 |---|---|---|
-| ![Home](screenshots/home.png) | ![Libraries](screenshots/libraries.png) | ![Settings](screenshots/settings.png) |
+| ![Home](screenshots/home.png) | ![Libraries](screenshots/libraries.png) | ![Series](screenshots/series.png) |
 
-| Comic | Comic menu | EPUB | EPUB menu |
-|---|---|---|---|
-| ![Comic](screenshots/reader-comic.png) | ![Comic menu](screenshots/reader-comic-menu.png) | ![EPUB](screenshots/reader-epub.png) | ![EPUB menu](screenshots/reader-epub-menu.png) |
+| Settings | More settings |
+|---|---|
+| ![Settings](screenshots/settings.png) | ![Colours, streaming and sync](screenshots/settings-more.png) |
+
+Five colour themes, picked in Settings: Ember, Ocean, Forest, Rose and Black.
+
+![Colour themes](screenshots/themes.png)
+
+| Comic menu | EPUB menu |
+|---|---|
+| ![Comic menu](screenshots/reader-comic-menu.png) | ![EPUB menu](screenshots/reader-epub-menu.png) |
+
+| Comic | EPUB |
+|---|---|
+| ![Comic](screenshots/reader-comic.png) | ![EPUB](screenshots/reader-epub.png) |
 
 EPUB with the light page switch on, and manga with right to left on (the switch in the menu):
 
