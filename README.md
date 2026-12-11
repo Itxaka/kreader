@@ -6,31 +6,17 @@ Formats: EPUB (paginated, via Readium), PDF, CBZ and CBR.
 
 ## Screenshots
 
-| Home | Libraries | Series |
-|---|---|---|
-| ![Home](screenshots/home.png) | ![Libraries](screenshots/libraries.png) | ![Series](screenshots/series.png) |
-
-| Settings | More settings |
-|---|---|
-| ![Settings](screenshots/settings.png) | ![Colours, streaming and sync](screenshots/settings-more.png) |
+| Home | Libraries | Series | Settings |
+|---|---|---|---|
+| <img src="screenshots/home.png" alt="Home" width="220"> | <img src="screenshots/libraries.png" alt="Libraries" width="220"> | <img src="screenshots/series.png" alt="Series" width="220"> | <img src="screenshots/settings.png" alt="Settings" width="220"> |
+| **More settings** | **Comic** | **Comic menu** | **Manga, right to left** |
+| <img src="screenshots/settings-more.png" alt="More settings" width="220"> | <img src="screenshots/reader-comic.png" alt="Comic" width="220"> | <img src="screenshots/reader-comic-menu.png" alt="Comic menu" width="220"> | <img src="screenshots/reader-manga-rtl.png" alt="Manga, right to left" width="220"> |
+| **EPUB** | **EPUB menu** | **EPUB, light page** |   |
+| <img src="screenshots/reader-epub.png" alt="EPUB" width="220"> | <img src="screenshots/reader-epub-menu.png" alt="EPUB menu" width="220"> | <img src="screenshots/reader-epub-light.png" alt="EPUB, light page" width="220"> |   |
 
 Five colour themes, picked in Settings: Ember, Ocean, Forest, Rose and Black.
 
 ![Colour themes](screenshots/themes.png)
-
-| Comic menu | EPUB menu |
-|---|---|
-| ![Comic menu](screenshots/reader-comic-menu.png) | ![EPUB menu](screenshots/reader-epub-menu.png) |
-
-| Comic | EPUB |
-|---|---|
-| ![Comic](screenshots/reader-comic.png) | ![EPUB](screenshots/reader-epub.png) |
-
-EPUB with the light page switch on, and manga with right to left on (the switch in the menu):
-
-![EPUB light page](screenshots/reader-epub-light.png)
-
-![Manga right to left](screenshots/reader-manga-rtl.png)
 
 There is one screenshot per screen in `screenshots/`. Retake one with `scripts/shot.sh <name>` when its screen changes.
 
