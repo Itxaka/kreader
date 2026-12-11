@@ -16,8 +16,8 @@ android {
         applicationId = "dev.kreader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60
-        versionName = "0.6.0"
+        versionCode = 70
+        versionName = "0.7.0"
     }
 
     signingConfigs {
