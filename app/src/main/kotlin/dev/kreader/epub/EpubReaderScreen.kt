@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
@@ -125,16 +131,16 @@ private fun Book(
     BackHandler(overlay) { overlay = false }
 
     AnimatedVisibility(overlay, Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().background(Color(0xF0101114))) {
+        Column(Modifier.fillMaxWidth().background(Color(0xF0101114)).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Ink) }
+                IconButton(onBack, Modifier.padding(start = 12.dp).size(56.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Ink) }
                 Text(
                     if (prefs.topLabel == TopLabel.FILENAME) s.book.fileName else s.book.title,
                     color = Ink,
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onSettings) { Icon(Icons.Filled.Settings, "Settings", tint = Ink) }
+                IconButton(onSettings, Modifier.padding(end = 12.dp).size(56.dp)) { Icon(Icons.Filled.Settings, "Settings", tint = Ink) }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Light page", color = Ink, modifier = Modifier.weight(1f))

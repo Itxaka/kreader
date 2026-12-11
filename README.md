@@ -34,7 +34,7 @@ The OPDS link contains your API key. It is stored only on the device. Never comm
 
 ## Using it
 
-- **Home:** all your books as covers, most recently opened first. Type in the search box to find a series by its title, its author or the title of one of its volumes (volumes are searched in series you have opened). Pull down to refresh.
+- **Home:** all your books as covers, most recently opened first. Type in the search box to find a series by its title, its author or the title of one of its volumes (volumes are searched in series you have opened). Pull down to refresh. Tap the title ("Books" or "Library") to jump between all books and your libraries.
 - **Settings:**
   - start on all books or on the libraries list
   - show the book title or the file name at the top of the reader
