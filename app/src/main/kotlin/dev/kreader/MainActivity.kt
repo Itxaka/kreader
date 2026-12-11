@@ -84,26 +84,35 @@ private fun AppNav(app: KReaderApp, server: String?) {
             val id = it.arguments!!.getLong("id")
             SeriesGridScreen(id, { nav.popBackStack() }, catalogVm, { s -> nav.navigate("series/$s") }, { nav.navigate("settings") })
         }
-        composable("series/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
+        composable(
+            "series/{id}?open={open}",
+            listOf(navArgument("id") { type = NavType.LongType }, navArgument("open") { type = NavType.LongType; defaultValue = -1L }),
+        ) {
             val seriesId = it.arguments!!.getLong("id")
+            val openBook = it.arguments!!.getLong("open")
             SeriesScreen(
                 seriesId,
+                openBookId = openBook,
                 onBack = { nav.popBackStack() },
                 onOpen = { bookId, replace ->
                     nav.navigate("reader/$bookId") {
                         // A single-file series has no screen of its own, so back from the book goes home.
-                        if (replace) popUpTo("series/{id}") { inclusive = true }
+                        if (replace) popUpTo("series/{id}?open={open}") { inclusive = true }
                     }
                 },
             )
         }
         composable("reader/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
             val bookId = it.arguments!!.getLong("id")
+            // Leave this book and let the series screen open the next one (it downloads it first when needed).
+            val nextBook: (dev.kreader.data.BookEntity) -> Unit = { next ->
+                nav.navigate("series/${next.seriesId}?open=${next.id}") { popUpTo("reader/{id}") { inclusive = true } }
+            }
             val format by produceState<String?>(null, bookId) { value = app.books.book(bookId)?.format }
             when (format) {
                 null -> Unit
-                BookFormat.EPUB.name -> EpubReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") })
-                else -> ReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") })
+                BookFormat.EPUB.name -> EpubReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") }, onNext = nextBook)
+                else -> ReaderScreen(bookId, onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") }, onNext = nextBook)
             }
         }
         composable("settings") {

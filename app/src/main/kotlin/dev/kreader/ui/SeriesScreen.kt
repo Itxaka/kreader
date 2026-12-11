@@ -45,7 +45,7 @@ sealed interface SeriesEvent {
     data class Message(val text: String) : SeriesEvent
 }
 
-class SeriesViewModel(private val repo: BookRepository, settings: SettingsRepository, private val seriesId: Long) : ViewModel() {
+class SeriesViewModel(private val repo: BookRepository, settings: SettingsRepository, private val seriesId: Long, private val openBookId: Long = -1L) : ViewModel() {
     val mode = settings.readerPrefs.map { it.mode }.stateIn(viewModelScope, SharingStarted.Eagerly, ReadMode.DOWNLOAD)
 
     val books = repo.books(seriesId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -67,6 +67,8 @@ class SeriesViewModel(private val repo: BookRepository, settings: SettingsReposi
             // A series with one file never shows its own screen: go straight into the book.
             val list = repo.booksOnce(seriesId)
             if (list.size == 1) tap(list[0], replace = true)
+            // Arrived from "next volume": go straight into that book.
+            else if (openBookId >= 0) list.firstOrNull { it.id == openBookId }?.let { tap(it, replace = true) }
         }
     }
 
@@ -121,7 +123,8 @@ fun SeriesScreen(
     seriesId: Long,
     onBack: () -> Unit,
     onOpen: (bookId: Long, replace: Boolean) -> Unit,
-    vm: SeriesViewModel = viewModel(key = "series-$seriesId", factory = seriesFactory(seriesId)),
+    openBookId: Long = -1L,
+    vm: SeriesViewModel = viewModel(key = "series-$seriesId", factory = seriesFactory(seriesId, openBookId)),
 ) {
     val books by vm.books.collectAsStateWithLifecycle()
     val progress by vm.downloading.collectAsStateWithLifecycle()

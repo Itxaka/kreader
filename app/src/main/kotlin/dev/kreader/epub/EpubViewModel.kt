@@ -29,6 +29,7 @@ sealed interface EpubState {
         val initialLocator: Locator?,
         /** Number of stable "positions" in the book; used for the page number. 0 when unknown. */
         val positions: Int,
+        val next: BookEntity? = null,
     ) : EpubState
 }
 
@@ -65,7 +66,7 @@ class EpubViewModel(private val app: KReaderApp, private val bookId: Long) : Vie
                 val publication = app.publications.open(file)
                 val saved = book.position?.let { runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull() }
                 repo.touch(book)
-                EpubState.Ready(book, publication, EpubNavigatorFactory(publication), saved, publication.positions().size)
+                EpubState.Ready(book, publication, EpubNavigatorFactory(publication), saved, publication.positions().size, repo.nextBook(book))
             } catch (e: Exception) {
                 EpubState.Error("Can't open this book.")
             }

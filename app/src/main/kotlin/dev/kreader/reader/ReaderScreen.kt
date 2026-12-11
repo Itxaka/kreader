@@ -23,6 +23,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -62,6 +63,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.kreader.data.BookEntity
 import dev.kreader.data.ProgressDisplay
 import dev.kreader.data.ReaderPrefs
 import dev.kreader.data.TopLabel
@@ -75,6 +77,7 @@ fun ReaderScreen(
     bookId: Long,
     onBack: () -> Unit,
     onSettings: () -> Unit,
+    onNext: (BookEntity) -> Unit,
     vm: ReaderViewModel = viewModel(key = "reader-$bookId", factory = dev.kreader.ui.readerFactory(bookId)),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -88,7 +91,7 @@ fun ReaderScreen(
                 Text(s.message, color = Ink, modifier = Modifier.align(Alignment.Center))
                 TextButton(onBack, Modifier.align(Alignment.BottomCenter).padding(32.dp)) { Text("Back") }
             }
-            is ReaderState.Ready -> Pages(s, prefs, rtl, vm::setRtl, vm::save, onBack, onSettings)
+            is ReaderState.Ready -> Pages(s, prefs, rtl, vm::setRtl, vm::save, onBack, onSettings, onNext)
         }
     }
 }
@@ -102,6 +105,7 @@ private fun Pages(
     save: (Int) -> Unit,
     onBack: () -> Unit,
     onSettings: () -> Unit,
+    onNext: (BookEntity) -> Unit,
 ) {
     val pager = rememberPagerState(initialPage = s.startPage) { s.source.count }
     val scope = rememberCoroutineScope()
@@ -159,6 +163,14 @@ private fun Pages(
                 Text("Read right to left", color = Ink, modifier = Modifier.weight(1f))
                 Switch(checked = rtl, onCheckedChange = onRtl)
             }
+        }
+    }
+
+    // On the last page the way on is one tap away; the menu always has it too.
+    val next = s.next
+    if (next != null && (pager.currentPage == s.source.count - 1 || overlay)) {
+        Box(Modifier.fillMaxSize().padding(bottom = 40.dp), contentAlignment = Alignment.BottomCenter) {
+            NextVolumeButton(next.title) { onNext(next) }
         }
     }
 
@@ -284,4 +296,17 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+/** "Next: <title>" pill shown at the end of a book. Shared by the comic and EPUB readers. */
+@Composable
+fun NextVolumeButton(title: String, onClick: () -> Unit) {
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = dev.kreader.ui.Accent, contentColor = Color(0xFF202228)),
+        modifier = Modifier.padding(horizontal = 24.dp),
+    ) {
+        Text("Next: $title", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp))
+    }
 }
